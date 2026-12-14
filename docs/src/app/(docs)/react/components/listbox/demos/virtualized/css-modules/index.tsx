@@ -2,43 +2,27 @@
 import * as React from 'react';
 import { ListboxPreview as Listbox } from '@base-ui/react/listbox';
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
-import type { Range, VirtualItem } from '@tanstack/react-virtual';
+import type { Range } from '@tanstack/react-virtual';
 import styles from './index.module.css';
-
-interface Album {
-  title: string;
-  size: number;
-}
 
 interface Track {
   id: number;
   title: string;
-  /** The track's position in its album. */
-  position: number;
-  album: Album;
 }
 
-const albums: Album[] = Array.from({ length: 100 }, (_, albumIndex) => ({
-  title: `Album ${String(albumIndex + 1).padStart(3, '0')}`,
-  size: 30,
+const tracks: Track[] = Array.from({ length: 3000 }, (_, index) => ({
+  id: index + 1,
+  title: `Track ${String(index + 1).padStart(4, '0')}`,
 }));
 
-const tracks: Track[] = albums.flatMap((album, albumIndex) =>
-  Array.from({ length: album.size }, (_, trackIndex) => {
-    const id = albumIndex * album.size + trackIndex + 1;
-    return { id, title: `Track ${String(id).padStart(4, '0')}`, position: trackIndex + 1, album };
-  }),
-);
-
 // Every track, including those that aren't rendered, so keyboard navigation, typeahead and
-// selection reach them all. Tracks share their album object, so they're grouped by it, and the
-// grouped collection's rows have a label row before each album's tracks.
+// selection reach them all. Its rows are its tracks.
 const items = Listbox.createItems(tracks, {
   getValue: (track) => track.id,
   getLabel: (track) => track.title,
   // For the demo, every tenth track is disabled.
   isDisabled: (track) => track.id % 10 === 0,
-}).groupBy((track) => track.album);
+});
 
 const ITEM_HEIGHT = 32;
 
@@ -64,13 +48,6 @@ export default function ExampleListboxVirtualized() {
     estimateSize: () => ITEM_HEIGHT,
     overscan: 5,
     rangeExtractor,
-  });
-
-  // Collect the rendered rows of each album, so that its items are inside its group.
-  const renderedAlbums = new Map<Album, VirtualItem[]>();
-  virtualizer.getVirtualItems().forEach((virtualRow) => {
-    const album = items.groupAt(virtualRow.index);
-    renderedAlbums.set(album, [...(renderedAlbums.get(album) ?? []), virtualRow]);
   });
 
   return (
@@ -99,41 +76,25 @@ export default function ExampleListboxVirtualized() {
             className={styles.Content}
             style={{ height: virtualizer.getTotalSize() }}
           >
-            {Array.from(renderedAlbums, ([album, virtualRows]) => (
-              // The aria-label keeps the group named once its label row scrolls out of view.
-              <Listbox.Group key={album.title} aria-label={album.title}>
-                {virtualRows.map((virtualRow) => {
-                  const row = items.at(virtualRow.index);
-                  const style = { transform: `translateY(${virtualRow.start}px)` };
-                  if (items.isGroup(row)) {
-                    return (
-                      <Listbox.GroupLabel
-                        key={virtualRow.key}
-                        className={styles.GroupLabel}
-                        style={style}
-                      >
-                        {row.title}
-                      </Listbox.GroupLabel>
-                    );
-                  }
-                  return (
-                    <Listbox.Item
-                      key={virtualRow.key}
-                      value={row.id}
-                      aria-setsize={row.album.size}
-                      aria-posinset={row.position}
-                      className={styles.Item}
-                      style={style}
-                    >
-                      <Listbox.ItemIndicator className={styles.ItemIndicator}>
-                        <CheckIcon />
-                      </Listbox.ItemIndicator>
-                      <span className={styles.ItemText}>{row.title}</span>
-                    </Listbox.Item>
-                  );
-                })}
-              </Listbox.Group>
-            ))}
+            {virtualizer.getVirtualItems().map((virtualRow) => {
+              const track = items.at(virtualRow.index);
+              const style = { transform: `translateY(${virtualRow.start}px)` };
+              return (
+                <Listbox.Item
+                  key={virtualRow.key}
+                  value={track.id}
+                  aria-setsize={items.length}
+                  aria-posinset={virtualRow.index + 1}
+                  className={styles.Item}
+                  style={style}
+                >
+                  <Listbox.ItemIndicator className={styles.ItemIndicator}>
+                    <CheckIcon />
+                  </Listbox.ItemIndicator>
+                  <span className={styles.ItemText}>{track.title}</span>
+                </Listbox.Item>
+              );
+            })}
           </div>
         </Listbox.List>
       </div>
