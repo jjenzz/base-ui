@@ -180,7 +180,7 @@ import { DemoListboxGrouped } from './demos/grouped';
 
 Render large lists with a virtualization library such as `@tanstack/react-virtual`. Pass every item to `items` so that keyboard navigation, typeahead, and selection reach the items that aren't rendered, and scroll the highlighted item into view in `onItemHighlighted`. Keep the focused item rendered while it's scrolled out of view, so that it keeps focus and assistive technology can still read it.
 
-To group the items passed to `items`, call `groupBy()` on the collection that [`Listbox.createItems()`](#custom-data) returns, with a function that returns each item's group: the group's ID, or the group object itself. The grouped collection's `mapGroups()` passes each group with its items, to render them by group. Groups are in the order their first items appear, so render the items from `mapGroups()` to keep them in the collection's order. To describe each group with an object created for it, pass a second function to `groupBy()`: it receives what the first function returned and the group's items, and what it returns is the group. `mapGroups()` also passes what the first function returned, as the group's key.
+To group the items passed to `items`, call `groupBy()` on the collection that [`Listbox.createItems()`](#custom-data) returns, with a function that returns each item's group: the group's ID, or the group object itself. The grouped collection's `mapGroups()` passes each group with its items, to render them by group. Groups are in the order their first items appear, so render the items from `mapGroups()` to keep them in the collection's order.
 
 import { DemoListboxVirtualized } from './demos/virtualized';
 

@@ -94,17 +94,14 @@ const flatCollection = Listbox.createItems(flatTracks, {
 });
 
 // 2. Flat rows that refer to their group, passed as they are. The rows are grouped by the album's
-// ID, and the second function joins each group with its album once.
+// ID, and each group is joined with its album when it renders.
 const albumsById = new Map(albumRows.map((album) => [album.id, album]));
 
 const rowCollection = Listbox.createItems(trackRows, {
   getValue: (track) => track.id,
   getLabel: (track) => track.title,
   isDisabled: (track) => track.explicit,
-}).groupBy(
-  (track) => track.albumId,
-  (albumId) => albumsById.get(albumId)!,
-);
+}).groupBy((track) => track.albumId);
 
 // 3. Nested data. This API groups a flat array by what each item says its group is, so the application
 // flattens the albums first and keeps a way from each track to its album.
@@ -143,8 +140,8 @@ export default function ListboxDataShapesExperiment() {
         />
         <Example label="Flat rows" settings={settings} items={rowCollection}>
           <Listbox.List className={listboxClasses.List}>
-            {rowCollection.mapGroups((album, tracks, albumId) =>
-              renderGroup(albumId, album.title, tracks),
+            {rowCollection.mapGroups((albumId, tracks) =>
+              renderGroup(albumId, albumsById.get(albumId)!.title, tracks),
             )}
           </Listbox.List>
         </Example>

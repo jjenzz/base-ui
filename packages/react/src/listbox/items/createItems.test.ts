@@ -105,14 +105,14 @@ describe('Listbox.createItems', () => {
       });
     }
 
-    it('passes each group, its items, its key and its position to `mapGroups`, in order', () => {
+    it('passes each group, its items and its position to `mapGroups`, in order', () => {
       const items = createTracks(tracks).groupBy((track) => track.album);
 
       expect(
-        items.mapGroups((album, albumTracks, key, index) => ({ album, albumTracks, key, index })),
+        items.mapGroups((album, albumTracks, index) => ({ album, albumTracks, index })),
       ).toEqual([
-        { album: 'First', albumTracks: [tracks[0], tracks[1]], key: 'First', index: 0 },
-        { album: 'Second', albumTracks: [tracks[2]], key: 'Second', index: 1 },
+        { album: 'First', albumTracks: [tracks[0], tracks[1]], index: 0 },
+        { album: 'Second', albumTracks: [tracks[2]], index: 1 },
       ]);
     });
 
@@ -161,41 +161,6 @@ describe('Listbox.createItems', () => {
       items.groupBy((track) => track.album);
 
       expect(items.map((track) => track.id)).toEqual(['t3', 't1', 't2']);
-    });
-
-    it('groups items whose key is the same under a group the second function creates', () => {
-      const items = createTracks(scattered).groupBy(
-        (track) => track.album,
-        (album, albumTracks) => ({ title: album, size: albumTracks.length }),
-      );
-
-      expect(items.mapGroups((album, albumTracks) => [album, albumTracks])).toEqual([
-        [{ title: 'Second', size: 1 }, [tracks[2]]],
-        [{ title: 'First', size: 2 }, [tracks[0], tracks[1]]],
-      ]);
-    });
-
-    it('passes what the first function returned as the key of a group the second one created', () => {
-      const items = createTracks(scattered).groupBy(
-        (track) => track.album,
-        (album) => ({ title: album }),
-      );
-
-      expect(items.mapGroups((album, albumTracks, key, index) => [key, index])).toEqual([
-        ['Second', 0],
-        ['First', 1],
-      ]);
-    });
-
-    it('creates each group once and keeps its identity', () => {
-      const createGroup = vi.fn((album: string) => ({ title: album }));
-      const items = createTracks(tracks).groupBy((track) => track.album, createGroup);
-
-      const first = items.mapGroups((album) => album);
-      const second = items.mapGroups((album) => album);
-
-      expect(createGroup).toHaveBeenCalledTimes(2);
-      expect(second[0]).toBe(first[0]);
     });
 
     it('groups a grouped collection again from its items', () => {

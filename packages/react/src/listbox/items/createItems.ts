@@ -25,9 +25,7 @@ export interface CreateListboxItemsOptions<Item, Key extends ListboxPrimitiveVal
 }
 
 interface ListboxItemGroup<Item> {
-  /** What the first function passed to `groupBy()` returned for the items. */
-  key: unknown;
-  /** The key, or what the second function passed to `groupBy()` created from it. */
+  /** What the function passed to `groupBy()` returned for the items. */
   group: unknown;
   /** The items of the group, in order. */
   items: readonly Item[];
@@ -60,19 +58,8 @@ export declare class ListboxItemCollection<in out Item, in out Value> {
    *
    * Groups are in the order their first items appear, and the items of a group are moved next to
    * each other, so the order of the items can differ from this collection's.
-   *
-   * To describe a group with an object created for it, pass a second function. It's called once
-   * per group, with what the first function returned for the group's items and the items, and
-   * what it returns is the group. The first function then returns the group's key, which only
-   * has to tell the groups apart.
    */
-  groupBy<Group>(
-    getGroup: (item: Item) => Group,
-  ): ListboxGroupedItemCollection<Item, Value, Group, Group>;
-  groupBy<GroupKey, Group>(
-    getGroupKey: (item: Item) => GroupKey,
-    createGroup: (key: GroupKey, items: readonly Item[]) => Group,
-  ): ListboxGroupedItemCollection<Item, Value, Group, GroupKey>;
+  groupBy<Group>(getGroup: (item: Item) => Group): ListboxGroupedItemCollection<Item, Value, Group>;
 }
 
 /**
@@ -83,19 +70,15 @@ export declare class ListboxGroupedItemCollection<
   in out Item,
   in out Value,
   out Group,
-  out GroupKey = Group,
 > extends ListboxItemCollection<Item, Value> {
   private constructor();
-  private readonly __listboxGroupedItemCollectionBrand: [Group, GroupKey];
+  private readonly __listboxGroupedItemCollectionBrand: Group;
   /**
-   * Calls a function for each group, in order, with the group, its items, its key and its
-   * position, and returns the results. Use it to render the items by group.
-   *
-   * The key is what the first function passed to `groupBy()` returned for the group's items. It
-   * is the group itself unless a second function created the group.
+   * Calls a function for each group, in order, with the group, its items and its position, and
+   * returns the results. Use it to render the items by group.
    */
   mapGroups<Result>(
-    callback: (group: Group, items: readonly Item[], key: GroupKey, index: number) => Result,
+    callback: (group: Group, items: readonly Item[], index: number) => Result,
   ): Result[];
 }
 
@@ -116,14 +99,11 @@ export interface ListboxItems<Item = any, Key extends ListboxPrimitiveValue = an
   /** Calls a function for each item, in order. */
   map: <Result>(callback: (item: Item, index: number) => Result) => Result[];
   /** Returns a collection of the same items by group. */
-  groupBy: (
-    getGroupKey: (item: Item) => unknown,
-    createGroup?: ((key: unknown, items: readonly Item[]) => unknown) | undefined,
-  ) => ListboxItems<Item, Key>;
+  groupBy: (getGroup: (item: Item) => unknown) => ListboxItems<Item, Key>;
   /** Calls a function for each group, in order. Only a grouped collection has it. */
   mapGroups?:
     | (<Result>(
-        callback: (group: any, items: readonly Item[], key: any, index: number) => Result,
+        callback: (group: any, items: readonly Item[], index: number) => Result,
       ) => Result[])
     | undefined;
 }
@@ -223,22 +203,21 @@ function createCollection<Item, Key extends ListboxPrimitiveValue>(
     isDisabled: (index) =>
       isDisabled != null && isInRange(index) ? isDisabled(source[index]) : false,
     map: (callback) => source.map((item, index) => callback(item, index)),
-    groupBy(getGroupKey, createGroup) {
+    groupBy(getGroup) {
       // A `Map` keeps the groups in the order their first items appear.
       const itemsByGroup = new Map<unknown, Item[]>();
       for (let index = 0; index < source.length; index += 1) {
         const item = source[index];
-        const key = getGroupKey(item);
-        const groupItems = itemsByGroup.get(key);
+        const group = getGroup(item);
+        const groupItems = itemsByGroup.get(group);
         if (groupItems) {
           groupItems.push(item);
         } else {
-          itemsByGroup.set(key, [item]);
+          itemsByGroup.set(group, [item]);
         }
       }
-      const nextGroups = Array.from(itemsByGroup, ([key, groupItems]) => ({
-        key,
-        group: createGroup ? createGroup(key, groupItems) : key,
+      const nextGroups = Array.from(itemsByGroup, ([group, groupItems]) => ({
+        group,
         items: groupItems,
       }));
       return createCollection(
@@ -248,8 +227,7 @@ function createCollection<Item, Key extends ListboxPrimitiveValue>(
       );
     },
     mapGroups: groups
-      ? (callback) =>
-          groups.map((entry, index) => callback(entry.group, entry.items, entry.key, index))
+      ? (callback) => groups.map((entry, index) => callback(entry.group, entry.items, index))
       : undefined,
   };
 

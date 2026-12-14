@@ -296,16 +296,11 @@ it to the root's `items` prop.
 **Methods:**
 
 ```typescript
-function mapGroups(
-  callback: (group: Group, items: Item[], key: GroupKey, index: number) => Result,
-): Result[];
+function mapGroups(callback: (group: Group, items: Item[], index: number) => Result): Result[];
 ```
 
-Calls a function for each group, in order, with the group, its items, its key and its
-position, and returns the results. Use it to render the items by group.
-
-The key is what the first function passed to `groupBy()` returned for the group's items. It
-is the group itself unless a second function created the group.
+Calls a function for each group, in order, with the group, its items and its position, and
+returns the results. Use it to render the items by group.
 
 ```typescript
 function get(value: Value): Item | undefined;
@@ -322,9 +317,7 @@ so they stay in the collection's order. The items of a grouped collection are vi
 their groups.
 
 ```typescript
-function groupBy(
-  getGroup: (item: Item) => Group,
-): ListboxGroupedItemCollection<Item, Value, Group, Group>;
+function groupBy(getGroup: (item: Item) => Group): ListboxGroupedItemCollection<Item, Value, Group>;
 ```
 
 Returns a collection of the same items by group. The function returns the group an item
@@ -333,11 +326,6 @@ the group object itself.
 
 Groups are in the order their first items appear, and the items of a group are moved next to
 each other, so the order of the items can differ from this collection's.
-
-To describe a group with an object created for it, pass a second function. It's called once
-per group, with what the first function returned for the group's items and the items, and
-what it returns is the group. The first function then returns the group's key, which only
-has to tell the groups apart.
 
 ### ListboxItemCollection
 
@@ -362,9 +350,7 @@ so they stay in the collection's order. The items of a grouped collection are vi
 their groups.
 
 ```typescript
-function groupBy(
-  getGroup: (item: Item) => Group,
-): ListboxGroupedItemCollection<Item, Value, Group, Group>;
+function groupBy(getGroup: (item: Item) => Group): ListboxGroupedItemCollection<Item, Value, Group>;
 ```
 
 Returns a collection of the same items by group. The function returns the group an item
@@ -373,11 +359,6 @@ the group object itself.
 
 Groups are in the order their first items appear, and the items of a group are moved next to
 each other, so the order of the items can differ from this collection's.
-
-To describe a group with an object created for it, pass a second function. It's called once
-per group, with what the first function returned for the group's items and the items, and
-what it returns is the group. The first function then returns the group's key, which only
-has to tell the groups apart.
 
 ## Additional Types
 

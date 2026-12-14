@@ -151,9 +151,8 @@ const groupedFruits = Listbox.createItems([{ id: 'a', name: 'Apple', kind: { lab
   return fruit.kind;
 });
 <Listbox.Root items={groupedFruits} defaultValue="a" />;
-groupedFruits.mapGroups((group, groupItems, key, index) => {
+groupedFruits.mapGroups((group, groupItems, index) => {
   expectType<{ label: string }, typeof group>(group);
-  expectType<{ label: string }, typeof key>(key);
   expectType<readonly { id: string; name: string; kind: { label: string } }[], typeof groupItems>(
     groupItems,
   );
@@ -161,27 +160,8 @@ groupedFruits.mapGroups((group, groupItems, key, index) => {
   return group.label;
 });
 
-// A second function receives the key and the group's items, and `mapGroups` passes what it returned
-// with the key.
-const shapedFruits = Listbox.createItems([{ id: 'a', name: 'Apple', kindId: 1 }], {
-  getValue: (fruit) => fruit.id,
-  getLabel: (fruit) => fruit.name,
-}).groupBy(
-  (fruit) => fruit.kindId,
-  (kindId, kindFruits) => {
-    expectType<number, typeof kindId>(kindId);
-    expectType<readonly { id: string; name: string; kindId: number }[], typeof kindFruits>(
-      kindFruits,
-    );
-    return { id: kindId, size: kindFruits.length };
-  },
-);
-shapedFruits.mapGroups((group, groupItems, key, index) => {
-  expectType<{ id: number; size: number }, typeof group>(group);
-  expectType<number, typeof key>(key);
-  expectType<number, typeof index>(index);
-  return group.id;
-});
+// @ts-expect-error -- `groupBy` takes one function
+groupedFruits.groupBy((fruit) => fruit.id, String);
 
 // Only a grouped collection has `mapGroups`.
 // @ts-expect-error -- `fruits` isn't grouped
