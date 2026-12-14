@@ -112,11 +112,11 @@ const fonts = ['Sans-serif', 'Serif', 'Monospace'];
 
 <Listbox.Root items={fonts}>
   <Listbox.List>
-    {(font) => (
+    {fonts.map((font) => (
       <Listbox.Item key={font} value={font}>
         {font}
       </Listbox.Item>
-    )}
+    ))}
   </Listbox.List>
 </Listbox.Root>;
 ```

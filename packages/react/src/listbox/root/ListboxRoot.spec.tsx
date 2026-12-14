@@ -171,7 +171,8 @@ fruits.map((fruit, index) => {
   return fruit.id;
 });
 
-// The list takes a function child.
+// The list takes elements, not a function.
+// @ts-expect-error -- render the items with the collection's `map()`
 <Listbox.List>{(item: string) => <Listbox.Item value={item} />}</Listbox.List>;
 
 // An item needs a value.

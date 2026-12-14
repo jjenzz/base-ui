@@ -101,8 +101,6 @@ export interface ListboxItems<Item = any, Key extends ListboxPrimitiveValue = an
   isDisabled: (index: number) => boolean;
   /** Calls a function for each item, in order. */
   map: <Result>(callback: (item: Item, index: number) => Result) => Result[];
-  /** Every item, in order, without the groups. */
-  list: readonly Item[];
   /** Returns a collection of the same items by group. */
   groupBy: (getGroup: (item: Item) => unknown) => ListboxItems<Item, Key>;
   /** Calls a function for each group, in order. Only a grouped collection has it. */
@@ -111,8 +109,6 @@ export interface ListboxItems<Item = any, Key extends ListboxPrimitiveValue = an
         callback: (group: any, items: readonly Item[], index: number) => Result,
       ) => Result[])
     | undefined;
-  /** The items by group, or `undefined` when they aren't grouped. */
-  groups: readonly ListboxItemGroup<unknown, Item>[] | undefined;
 }
 
 /**
@@ -210,7 +206,6 @@ function createCollection<Item, Key extends ListboxPrimitiveValue>(
     isDisabled: (index) =>
       isDisabled != null && isInRange(index) ? isDisabled(source[index]) : false,
     map: (callback) => source.map((item, index) => callback(item, index)),
-    list: source,
     groupBy(getGroup) {
       // A `Map` keeps the groups in the order their first items appear.
       const itemsByGroup = new Map<unknown, Item[]>();
@@ -237,7 +232,6 @@ function createCollection<Item, Key extends ListboxPrimitiveValue>(
     mapGroups: groups
       ? (callback) => groups.map((entry, index) => callback(entry.group, entry.items, index))
       : undefined,
-    groups,
   };
 
   return items;

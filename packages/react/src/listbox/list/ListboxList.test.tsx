@@ -1,7 +1,7 @@
 import { expect, vi, describe, it } from 'vitest';
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-import { act, fireEvent, screen, within } from '@mui/internal-test-utils';
+import { act, fireEvent, screen } from '@mui/internal-test-utils';
 import { ListboxPreview as Listbox } from '@base-ui/react/listbox';
 import { createRenderer, describeConformance, isJSDOM } from '#test-utils';
 
@@ -63,101 +63,6 @@ describe('<Listbox.List />', () => {
       );
 
       expect(screen.getByRole('listbox')).toHaveAttribute('aria-orientation', expected);
-    });
-  });
-
-  describe('prop: children', () => {
-    it('renders each of the root items with a function child', async () => {
-      await render(
-        <Listbox.Root items={['Apple', 'Banana']}>
-          <Listbox.List>
-            {(item: string, index: number) => (
-              <Listbox.Item key={item} value={item}>
-                {`${index}: ${item}`}
-              </Listbox.Item>
-            )}
-          </Listbox.List>
-        </Listbox.Root>,
-      );
-
-      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
-        '0: Apple',
-        '1: Banana',
-      ]);
-    });
-
-    it('passes the data given to createItems to a function child', async () => {
-      const items = Listbox.createItems([{ id: 'apple', name: 'Apple' }], {
-        getValue: (fruit) => fruit.id,
-        getLabel: (fruit) => fruit.name,
-      });
-
-      await render(
-        <Listbox.Root items={items}>
-          <Listbox.List>
-            {(fruit: { id: string; name: string }) => (
-              <Listbox.Item key={fruit.id} value={fruit.id}>
-                {fruit.name}
-              </Listbox.Item>
-            )}
-          </Listbox.List>
-        </Listbox.Root>,
-      );
-
-      expect(screen.getByRole('option', { name: 'Apple' })).toBeVisible();
-    });
-
-    it('passes each group of grouped items to a function child', async () => {
-      const data = [
-        { name: 'Apple', kind: 'Fruits' },
-        { name: 'Banana', kind: 'Fruits' },
-        { name: 'Carrot', kind: 'Vegetables' },
-      ];
-      const items = Listbox.createItems(data, {
-        getValue: (item) => item.name,
-        getLabel: (item) => item.name,
-      }).groupBy((item) => item.kind);
-
-      await render(
-        <Listbox.Root items={items}>
-          <Listbox.List>
-            {(entry: { group: string; items: readonly (typeof data)[number][] }) => (
-              <Listbox.Group key={entry.group}>
-                <Listbox.GroupLabel>{entry.group}</Listbox.GroupLabel>
-                {entry.items.map((item) => (
-                  <Listbox.Item key={item.name} value={item.name}>
-                    {item.name}
-                  </Listbox.Item>
-                ))}
-              </Listbox.Group>
-            )}
-          </Listbox.List>
-        </Listbox.Root>,
-      );
-
-      expect(
-        screen.getAllByRole('group').map((group) =>
-          within(group)
-            .getAllByRole('option')
-            .map((option) => option.textContent),
-        ),
-      ).toEqual([['Apple', 'Banana'], ['Carrot']]);
-    });
-
-    it('renders nothing and logs an error when the root has no items', async () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const renderItem = vi.fn(() => null);
-
-      await render(
-        <Listbox.Root>
-          <Listbox.List>{renderItem}</Listbox.List>
-        </Listbox.Root>,
-      );
-
-      expect(renderItem).not.toHaveBeenCalled();
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Pass `items` to <Listbox.Root>'),
-      );
     });
   });
 

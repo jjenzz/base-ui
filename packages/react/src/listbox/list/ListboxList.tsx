@@ -1,6 +1,5 @@
 'use client';
 import * as React from 'react';
-import { error } from '@base-ui/utils/error';
 import { platform } from '@base-ui/utils/platform';
 import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
@@ -35,7 +34,7 @@ export const ListboxList = React.forwardRef(function ListboxList(
   componentProps: ListboxList.Props,
   forwardedRef: React.ForwardedRef<HTMLDivElement>,
 ) {
-  const { className, render, style, children, ...elementProps } = componentProps;
+  const { className, render, style, ...elementProps } = componentProps;
 
   const store = useListboxRootContext();
 
@@ -288,33 +287,10 @@ export const ListboxList = React.forwardRef(function ListboxList(
     syncActiveItem();
   }, [value, items, syncActiveItem]);
 
-  const hasFunctionChild = typeof children === 'function';
-  if (process.env.NODE_ENV !== 'production') {
-    // The build-time environment never changes during a component's lifetime.
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    React.useEffect(() => {
-      if (hasFunctionChild && items == null) {
-        error(
-          'A function child of <Listbox.List> renders the `items` of <Listbox.Root>, which has ' +
-            'none, so nothing is rendered. Pass `items` to <Listbox.Root>.',
-        );
-      }
-    }, [hasFunctionChild, items]);
-  }
-
-  // A function child renders each of the root's `items`.
-  const resolvedChildren = React.useMemo(
-    () =>
-      typeof children === 'function'
-        ? (items?.groups ?? items?.list ?? []).map(children)
-        : children,
-    [children, items],
-  );
-
   const element = useRenderElement('div', componentProps, {
     ref: [forwardedRef, setListElement],
     state,
-    props: [defaultProps, { children: resolvedChildren }, elementProps],
+    props: [defaultProps, elementProps],
   });
 
   return (
@@ -335,18 +311,7 @@ export interface ListboxListState {
   orientation: 'vertical' | 'horizontal';
 }
 
-export interface ListboxListProps extends Omit<
-  BaseUIComponentProps<'div', ListboxListState>,
-  'children'
-> {
-  /**
-   * The items of the list. A function renders each of the root's `items`: it receives an item and
-   * its index. When the items are grouped with `groupBy()`, it receives each group as an object
-   * with `group`, what the function passed to `groupBy()` returned, and `items`, the items of
-   * the group.
-   */
-  children?: React.ReactNode | ((item: any, index: number) => React.ReactNode);
-}
+export interface ListboxListProps extends BaseUIComponentProps<'div', ListboxListState> {}
 
 export namespace ListboxList {
   export type Props = ListboxListProps;

@@ -82,8 +82,8 @@ const flatTracks: Track[] = nestedAlbums.flatMap((album) => album.tracks);
  * Collections
  *
  * Everything that depends on the shape of `Listbox.createItems()` is in this section. To try
- * another API on a branch, rewrite this section and the `renderGroup` callbacks that read what
- * the closed form passes; the rest of the file stays as it is.
+ * another API on a branch, rewrite this section and the code that renders the groups; the rest of
+ * the file stays as it is.
  * ---------------------------------------------------------------------------------------------- */
 
 // 1. Flat data without groups.
@@ -127,49 +127,29 @@ export default function ListboxDataShapesExperiment() {
       <h1 className={classes.Title}>Listbox data shapes</h1>
       <div className={classes.Grid} key={String(settings.multiple)}>
         <div />
-        <h2 className={classes.ColumnTitle}>Open: you render the items</h2>
-        <h2 className={classes.ColumnTitle}>Closed: the list calls a function</h2>
+        <h2 className={classes.ColumnTitle}>Listbox</h2>
 
         <RowTitle title="Flat" description="An array of tracks, no groups." />
-        <Example label="Flat, open" settings={settings} items={flatCollection}>
+        <Example label="Flat" settings={settings} items={flatCollection}>
           <Listbox.List className={listboxClasses.List}>{flatTracks.map(renderTrack)}</Listbox.List>
-        </Example>
-        <Example label="Flat, closed" closed settings={settings} items={flatCollection}>
-          <Listbox.List className={listboxClasses.List}>
-            {(track: Track) => renderTrack(track)}
-          </Listbox.List>
         </Example>
 
         <RowTitle
           title="Flat with a group field"
           description="An array of track rows with an album ID, and the albums in an array of their own."
         />
-        <Example label="Flat rows, open" settings={settings} items={rowCollection}>
+        <Example label="Flat rows" settings={settings} items={rowCollection}>
           <Listbox.List className={listboxClasses.List}>
             {rowCollection.mapGroups((albumId, tracks) =>
               renderGroup(albumId, albumTitles.get(albumId) ?? '', tracks),
             )}
           </Listbox.List>
         </Example>
-        <Example label="Flat rows, closed" closed settings={settings} items={rowCollection}>
-          <Listbox.List className={listboxClasses.List}>
-            {(entry: { group: string; items: readonly TrackRow[] }) =>
-              renderGroup(entry.group, albumTitles.get(entry.group) ?? '', entry.items)
-            }
-          </Listbox.List>
-        </Example>
 
         <RowTitle title="Nested" description="An array of albums, each holding its tracks." />
-        <Example label="Nested, open" settings={settings} items={nestedCollection}>
+        <Example label="Nested" settings={settings} items={nestedCollection}>
           <Listbox.List className={listboxClasses.List}>
             {nestedAlbums.map((album) => renderGroup(album.id, album.title, album.tracks))}
-          </Listbox.List>
-        </Example>
-        <Example label="Nested, closed" closed settings={settings} items={nestedCollection}>
-          <Listbox.List className={listboxClasses.List}>
-            {(entry: { group: Album; items: readonly Track[] }) =>
-              renderGroup(entry.group.id, entry.group.title, entry.items)
-            }
           </Listbox.List>
         </Example>
       </div>
@@ -208,20 +188,18 @@ function RowTitle(props: { title: string; description: string }) {
 
 function Example(props: {
   label: string;
-  /** Whether the list is given a function, which needs `items`. */
-  closed?: boolean;
   settings: Settings;
   items: React.ComponentProps<typeof Listbox.Root<string, boolean>>['items'];
   children: React.ReactNode;
 }) {
-  const { label, closed = false, settings, items, children } = props;
+  const { label, settings, items, children } = props;
   const [value, setValue] = React.useState<string | string[] | null>(settings.multiple ? [] : null);
 
   return (
     <div className={classes.Example}>
       <Listbox.Root
-        // Without `items`, the rendered items are the whole list, which only the open form allows.
-        items={closed || settings.passItems ? items : undefined}
+        // Without `items`, the rendered items are the whole list.
+        items={settings.passItems ? items : undefined}
         multiple={settings.multiple}
         value={value}
         onValueChange={setValue}
@@ -251,7 +229,7 @@ export const settingsMetadata: SettingsMetadata<Settings> = {
   },
   passItems: {
     type: 'boolean',
-    label: 'Pass items in the open form',
+    label: 'Pass items',
     default: true,
   },
 };
