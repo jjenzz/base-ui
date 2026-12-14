@@ -4,36 +4,27 @@ import { ListboxPreview as Listbox } from '@base-ui/react/listbox';
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
 import type { Range, VirtualItem } from '@tanstack/react-virtual';
 
-interface Album {
-  title: string;
-}
-
 interface Track {
   id: number;
   title: string;
-  album: Album;
+  albumTitle: string;
 }
 
-const albums: Album[] = Array.from({ length: 100 }, (_, albumIndex) => ({
-  title: `Album ${String(albumIndex + 1).padStart(3, '0')}`,
+const tracks: Track[] = Array.from({ length: 3000 }, (_, index) => ({
+  id: index + 1,
+  title: `Track ${String(index + 1).padStart(4, '0')}`,
+  albumTitle: `Album ${String(Math.floor(index / 30) + 1).padStart(3, '0')}`,
 }));
 
-const tracks: Track[] = albums.flatMap((album, albumIndex) =>
-  Array.from({ length: 30 }, (_, trackIndex) => {
-    const id = albumIndex * 30 + trackIndex + 1;
-    return { id, title: `Track ${String(id).padStart(4, '0')}`, album };
-  }),
-);
-
 // Every track, including those that aren't rendered, so keyboard navigation, typeahead and
-// selection reach them all. Tracks share their album object, so they're grouped by it, and the
-// grouped collection's rows have a label row before each album's tracks.
+// selection reach them all. Tracks are grouped by their album's title, and the grouped
+// collection's rows have a label row before each album's tracks.
 const items = Listbox.createItems(tracks, {
   getValue: (track) => track.id,
   getLabel: (track) => track.title,
   // For the demo, every tenth track is disabled.
   isDisabled: (track) => track.id % 10 === 0,
-}).groupBy((track) => track.album);
+}).groupBy((track) => track.albumTitle);
 
 const ITEM_HEIGHT = 32;
 
@@ -62,10 +53,10 @@ export default function ExampleListboxVirtualizedGroups() {
   });
 
   // Collect the rendered rows of each album, so that its items are inside its group.
-  const renderedAlbums = new Map<Album, VirtualItem[]>();
+  const renderedAlbums = new Map<string, VirtualItem[]>();
   virtualizer.getVirtualItems().forEach((virtualRow) => {
-    const album = items.groupAt(virtualRow.index);
-    renderedAlbums.set(album, [...(renderedAlbums.get(album) ?? []), virtualRow]);
+    const albumTitle = items.groupAt(virtualRow.index);
+    renderedAlbums.set(albumTitle, [...(renderedAlbums.get(albumTitle) ?? []), virtualRow]);
   });
 
   return (
@@ -94,9 +85,9 @@ export default function ExampleListboxVirtualizedGroups() {
             className="relative w-full"
             style={{ height: virtualizer.getTotalSize() }}
           >
-            {Array.from(renderedAlbums, ([album, virtualRows]) => (
+            {Array.from(renderedAlbums, ([albumTitle, virtualRows]) => (
               // The aria-label keeps the group named once its label row scrolls out of view.
-              <Listbox.Group key={album.title} aria-label={album.title}>
+              <Listbox.Group key={albumTitle} aria-label={albumTitle}>
                 {virtualRows.map((virtualRow) => {
                   const row = items.at(virtualRow.index);
                   const style = { transform: `translateY(${virtualRow.start}px)` };
@@ -107,7 +98,7 @@ export default function ExampleListboxVirtualizedGroups() {
                         className="absolute top-0 left-0 flex h-8 w-full items-center border-b border-neutral-200 px-3.5 text-xs leading-4 font-bold tracking-wider uppercase select-none dark:border-neutral-800"
                         style={style}
                       >
-                        {row.title}
+                        {row}
                       </Listbox.GroupLabel>
                     );
                   }
