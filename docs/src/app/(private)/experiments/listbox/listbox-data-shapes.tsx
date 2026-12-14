@@ -93,10 +93,8 @@ const flatCollection = Listbox.createItems(flatTracks, {
   isDisabled: (track) => track.explicit,
 });
 
-// 2. Flat rows that refer to their group, passed as they are. The rows are grouped by the album's
-// ID, and each group is joined with its album when it renders.
-const albumsById = new Map(albumRows.map((album) => [album.id, album]));
-
+// 2. Flat rows that refer to their group, passed as they are and grouped by the album's ID. The
+// list renders every item, so it renders the albums from the application's own data.
 const rowCollection = Listbox.createItems(trackRows, {
   getValue: (track) => track.id,
   getLabel: (track) => track.title,
@@ -140,8 +138,12 @@ export default function ListboxDataShapesExperiment() {
         />
         <Example label="Flat rows" settings={settings} items={rowCollection}>
           <Listbox.List className={listboxClasses.List}>
-            {rowCollection.mapGroups((albumId, tracks) =>
-              renderGroup(albumId, albumsById.get(albumId)!.title, tracks),
+            {albumRows.map((album) =>
+              renderGroup(
+                album.id,
+                album.title,
+                trackRows.filter((track) => track.albumId === album.id),
+              ),
             )}
           </Listbox.List>
         </Example>

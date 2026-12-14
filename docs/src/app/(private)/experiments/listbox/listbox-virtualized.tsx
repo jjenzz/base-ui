@@ -9,55 +9,39 @@ import { useExperimentSettings } from '../_components/SettingsPanel';
 import { ValueControls } from './_components/ValueControls';
 import classes from './listbox.module.css';
 
+interface Album {
+  title: string;
+  size: number;
+}
+
 interface Track {
   id: number;
   title: string;
-}
-
-interface Album {
-  title: string;
-  tracks: Track[];
-}
-
-interface Row {
-  album: Album | null;
-  track: Track | null;
+  /** The track's position in its album. */
+  position: number;
+  album: Album;
 }
 
 const albums: Album[] = Array.from({ length: 100 }, (_, albumIndex) => ({
   title: `Album ${String(albumIndex + 1).padStart(3, '0')}`,
-  tracks: Array.from({ length: 30 }, (__, trackIndex) => {
-    const id = albumIndex * 30 + trackIndex + 1;
-    return { id, title: `Track ${String(id).padStart(4, '0')}` };
-  }),
+  size: 30,
 }));
 
-const tracks = albums.flatMap((album) => album.tracks);
-
-const itemOptions = {
-  getValue: (track: Track) => track.id,
-  getLabel: (track: Track) => track.title,
-  isDisabled: (track: Track) => track.id % 10 === 0,
-};
-
-const flatItems = Listbox.createItems(tracks, itemOptions);
-// The data is nested, and `groupBy` reads an item's group, so each track needs a way to its album.
-const albumOfTrack = new Map(
-  albums.flatMap((album) => album.tracks.map((track) => [track, album] as const)),
+const tracks: Track[] = albums.flatMap((album, albumIndex) =>
+  Array.from({ length: album.size }, (_, trackIndex) => {
+    const id = albumIndex * album.size + trackIndex + 1;
+    return { id, title: `Track ${String(id).padStart(4, '0')}`, position: trackIndex + 1, album };
+  }),
 );
-const groupedItems = Listbox.createItems(tracks, {
-  ...itemOptions,
-}).groupBy((track) => albumOfTrack.get(track)!);
 
-// The virtualizer lays out one row per track, and with groups one per album label too.
-const flatRows: Row[] = tracks.map((track) => ({ album: null, track }));
-const groupedRows: Row[] = albums.flatMap((album) => [
-  { album, track: null },
-  ...album.tracks.map((track) => ({ album, track })),
-]);
-
-// The row of each track, by its position in the items.
-const groupedTrackRows = groupedRows.flatMap((row, index) => (row.track ? [index] : []));
+const flatItems = Listbox.createItems(tracks, {
+  getValue: (track) => track.id,
+  getLabel: (track) => track.title,
+  isDisabled: (track) => track.id % 10 === 0,
+});
+// Tracks share their album object, so they're grouped by it. The grouped collection's rows have a
+// label row before each album's tracks.
+const groupedItems = flatItems.groupBy((track) => track.album);
 
 const ITEM_SIZE = 32;
 const MULTIPLE = { single: false, multiple: true, 'opt-in': 'opt-in' } as const;
@@ -78,27 +62,27 @@ export default function ListboxVirtualizedExperiment() {
 function VirtualizedListbox({ settings }: { settings: Settings }) {
   const { grouped, orientation } = settings;
   const horizontal = orientation === 'horizontal';
-  const rows = grouped ? groupedRows : flatRows;
+  const items = grouped ? groupedItems : flatItems;
 
   const listRef = React.useRef<HTMLDivElement>(null);
-  const [focusedRow, setFocusedRow] = React.useState(-1);
+  const [highlightedRow, setHighlightedRow] = React.useState(-1);
   const multiple = settings.multiple !== 'single';
   const [value, setValue] = React.useState<number | number[] | null>(multiple ? [] : null);
 
-  // Keep the focused item rendered, so it keeps focus when the list scrolls away from it.
+  // Keep the highlighted item rendered, so it keeps focus when the list scrolls away from it.
   const rangeExtractor = React.useCallback(
     (range: Range) => {
       const indexes = defaultRangeExtractor(range);
-      if (focusedRow === -1 || indexes.includes(focusedRow)) {
+      if (highlightedRow === -1 || indexes.includes(highlightedRow)) {
         return indexes;
       }
-      return [...indexes, focusedRow].sort((a, b) => a - b);
+      return [...indexes, highlightedRow].sort((a, b) => a - b);
     },
-    [focusedRow],
+    [highlightedRow],
   );
 
   const virtualizer = useVirtualizer({
-    count: rows.length,
+    count: items.length,
     horizontal,
     getScrollElement: () => listRef.current,
     estimateSize: () => ITEM_SIZE,
@@ -119,7 +103,6 @@ function VirtualizedListbox({ settings }: { settings: Settings }) {
       <Listbox.Item
         key={virtualRow.key}
         value={track.id}
-        onFocus={() => setFocusedRow(virtualRow.index)}
         aria-setsize={setSize}
         aria-posinset={position}
         className={clsx(classes.Item, classes.Row)}
@@ -137,7 +120,7 @@ function VirtualizedListbox({ settings }: { settings: Settings }) {
   const renderedAlbums = new Map<Album, VirtualItem[]>();
   if (grouped) {
     virtualizer.getVirtualItems().forEach((virtualRow) => {
-      const album = rows[virtualRow.index].album!;
+      const album = groupedItems.groupAt(virtualRow.index);
       renderedAlbums.set(album, [...(renderedAlbums.get(album) ?? []), virtualRow]);
     });
   }
@@ -146,18 +129,23 @@ function VirtualizedListbox({ settings }: { settings: Settings }) {
     <div className={classes.Root}>
       <h1>Virtualized listbox</h1>
       <Listbox.Root
-        items={grouped ? groupedItems : flatItems}
+        items={items}
         multiple={MULTIPLE[settings.multiple]}
         value={value}
         orientation={orientation}
         highlightItemOnHover={settings.highlightItemOnHover}
         onValueChange={setValue}
-        onItemHighlighted={(_, eventDetails) => {
+        onItemHighlighted={(trackId, eventDetails) => {
+          // The highlight clears when the pointer leaves the list, but the item keeps focus, so
+          // the last highlighted row stays rendered.
+          if (trackId === undefined) {
+            return;
+          }
+          const rowIndex = items.indexOf(trackId);
+          setHighlightedRow(rowIndex);
           // Scroll the highlighted item into view.
-          if (eventDetails.reason !== 'pointer' && eventDetails.index !== -1) {
-            virtualizer.scrollToIndex(
-              grouped ? groupedTrackRows[eventDetails.index] : eventDetails.index,
-            );
+          if (eventDetails.reason !== 'pointer') {
+            virtualizer.scrollToIndex(rowIndex);
           }
         }}
       >
@@ -175,24 +163,19 @@ function VirtualizedListbox({ settings }: { settings: Settings }) {
                 ? Array.from(renderedAlbums, ([album, virtualRows]) => (
                     <Listbox.Group key={album.title} aria-label={album.title}>
                       {virtualRows.map((virtualRow) => {
-                        const { track } = rows[virtualRow.index];
-                        if (!track) {
+                        const row = groupedItems.at(virtualRow.index);
+                        if (groupedItems.isGroup(row)) {
                           return (
                             <Listbox.GroupLabel
                               key={virtualRow.key}
                               className={clsx(classes.GroupLabel, classes.Row)}
                               style={getRowStyle(virtualRow)}
                             >
-                              {album.title}
+                              {row.title}
                             </Listbox.GroupLabel>
                           );
                         }
-                        return renderTrack(
-                          virtualRow,
-                          track,
-                          album.tracks.length,
-                          album.tracks.indexOf(track) + 1,
-                        );
+                        return renderTrack(virtualRow, row, row.album.size, row.position);
                       })}
                     </Listbox.Group>
                   ))
@@ -201,8 +184,8 @@ function VirtualizedListbox({ settings }: { settings: Settings }) {
                     .map((virtualRow) =>
                       renderTrack(
                         virtualRow,
-                        rows[virtualRow.index].track!,
-                        rows.length,
+                        flatItems.at(virtualRow.index),
+                        flatItems.length,
                         virtualRow.index + 1,
                       ),
                     )}

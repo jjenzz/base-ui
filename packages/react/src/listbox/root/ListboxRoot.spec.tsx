@@ -142,7 +142,7 @@ fruits.get(1);
 // @ts-expect-error -- objects go through `Listbox.createItems()`
 <Listbox.Root items={[{ value: 'a', label: 'Apple' }]} />;
 
-// `groupBy` receives an item, and `mapGroups` passes what it returned with the group's items.
+// `groupBy` receives an item, and `groupAt` returns what it returned.
 const groupedFruits = Listbox.createItems([{ id: 'a', name: 'Apple', kind: { label: 'Fruits' } }], {
   getValue: (fruit) => fruit.id,
   getLabel: (fruit) => fruit.name,
@@ -151,31 +151,60 @@ const groupedFruits = Listbox.createItems([{ id: 'a', name: 'Apple', kind: { lab
   return fruit.kind;
 });
 <Listbox.Root items={groupedFruits} defaultValue="a" />;
-groupedFruits.mapGroups((group, groupItems, index) => {
-  expectType<{ label: string }, typeof group>(group);
-  expectType<readonly { id: string; name: string; kind: { label: string } }[], typeof groupItems>(
-    groupItems,
-  );
-  expectType<number, typeof index>(index);
-  return group.label;
-});
+expectType<{ label: string }, ReturnType<typeof groupedFruits.groupAt>>(groupedFruits.groupAt(0));
 
 // @ts-expect-error -- `groupBy` takes one function
 groupedFruits.groupBy((fruit) => fruit.id, String);
 
-// Only a grouped collection has `mapGroups`.
+// Only a grouped collection has groups.
 // @ts-expect-error -- `fruits` isn't grouped
-fruits.mapGroups(() => null);
+fruits.groupAt(0);
 
-// `map` passes each item and its position.
-fruits.map((fruit, index) => {
-  expectType<{ id: string; name: string }, typeof fruit>(fruit);
-  expectType<number, typeof index>(index);
-  return fruit.id;
-});
+// A grouped collection's `at` returns an item or a group, which `isGroup` narrows, and `groupAt`
+// returns the group of any row.
+const album = { title: 'First', size: 1 };
+const albumTracks = Listbox.createItems([{ id: 1, position: 1, album }], {
+  getValue: (track) => track.id,
+  getLabel: (track) => String(track.id),
+}).groupBy((track) => track.album);
+const row = albumTracks.at(0);
+if (albumTracks.isGroup(row)) {
+  expectType<string, typeof row.title>(row.title);
+} else {
+  expectType<number, typeof row.position>(row.position);
+}
+expectType<{ title: string; size: number }, ReturnType<typeof albumTracks.groupAt>>(
+  albumTracks.groupAt(0),
+);
+expectType<number, ReturnType<typeof albumTracks.indexOf>>(albumTracks.indexOf(1));
+expectType<number, typeof albumTracks.length>(albumTracks.length);
+// @ts-expect-error -- `indexOf` takes the value type
+albumTracks.indexOf('1');
+<Listbox.Root items={albumTracks} defaultValue={1} />;
+
+// Items of the same type as the groups still narrow to the item.
+const letters = Listbox.createItems(['apple', 'avocado', 'banana'], {
+  getValue: (word) => word,
+  getLabel: (word) => word,
+}).groupBy((word) => word[0]);
+const letterRow = letters.at(0);
+if (!letters.isGroup(letterRow)) {
+  expectType<string, typeof letterRow>(letterRow);
+}
+
+// An ungrouped collection's rows are its items.
+expectType<number, typeof fruits.length>(fruits.length);
+expectType<{ id: string; name: string }, ReturnType<typeof fruits.at>>(fruits.at(0));
+expectType<number, ReturnType<typeof fruits.indexOf>>(fruits.indexOf('a'));
+
+// Collections are read by row. A list that renders every item renders from its own data.
+// @ts-expect-error -- use `at()`
+fruits.map(() => null);
+// @ts-expect-error -- use `at()`
+albumTracks.map(() => null);
 
 // The list takes elements, not a function.
-// @ts-expect-error -- render the items with the collection's `map()`
+// @ts-expect-error -- render the items as elements
 <Listbox.List>{(item: string) => <Listbox.Item value={item} />}</Listbox.List>;
 
 // An item needs a value.

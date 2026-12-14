@@ -17,7 +17,7 @@ Doesn't render its own HTML element.
 | value                | `Value[] \| Value \| null`                                                                                  | -            | The value of the listbox. Use when controlled.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | onValueChange        | `((value: Value[] \| Value \| null, eventDetails: ListboxPreview.Root.ChangeEventDetails) => void)`         | -            | Event handler called when the value of the listbox changes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | highlightItemOnHover | `boolean`                                                                                                   | `true`       | Whether moving the pointer over items should highlight them.&#xA;No item is highlighted once the pointer moves off the items, until a key is pressed or focus moves.&#xA;Disabling this prop allows CSS `:hover` to be differentiated from the `:focus` (`data-highlighted`) state.&#xA;While focus is in the listbox, the hovered item also receives focus, except with `multiple="opt-in"`.&#xA;The pointer never takes focus from outside the listbox.                                                                                                                                                                                                                                                                                                                                                                         |
-| items                | `readonly Value[] \| ListboxItemCollection<any, Value>`                                                     | -            | Every item in the list, including those that aren't rendered, so keyboard navigation,&#xA;typeahead and selection can reach them in a virtualized list.&#xA;Can be an array of strings or numbers, each of which is an item's value and label, or a&#xA;collection created by `Listbox.createItems()` for objects or groups of items.&#xA;Pass the same array or collection on every render, since a new one makes every item render again.                                                                                                                                                                                                                                                                                                                                                                                       |
+| items                | `readonly Value[] \| ListboxItemCollection<any, Value> \| ListboxGroupedItemCollection<any, Value, any>`    | -            | Every item in the list, including those that aren't rendered, so keyboard navigation,&#xA;typeahead and selection can reach them in a virtualized list.&#xA;Can be an array of strings or numbers, each of which is an item's value and label, or a&#xA;collection created by `Listbox.createItems()` for objects or groups of items.&#xA;Pass the same array or collection on every render, since a new one makes every item render again.                                                                                                                                                                                                                                                                                                                                                                                       |
 | multiple             | `boolean \| 'opt-in'`                                                                                       | `false`      | Whether multiple items can be selected, and how selecting an item affects the current selection. `false`: only one item can be selected.`true`: each item is toggled independently.`'opt-in'`: selecting an item moves the current selection to it, and users hold a modifier key&#xA;to select more than one item. On touch devices, where there are no modifier keys, it behaves&#xA;like `true`.                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | onItemHighlighted    | `((highlightedValue: Value \| undefined, eventDetails: ListboxPreview.Root.HighlightEventDetails) => void)` | -            | Callback fired when an item is highlighted or unhighlighted.&#xA;Receives the highlighted item value (or `undefined` if no item is highlighted) and event details with a `reason` property describing why the highlight changed.&#xA;The `reason` can be: `'keyboard'`: the highlight changed due to keyboard navigation or typeahead.`'pointer'`: the highlight changed due to pointer hovering. The event may be a `MouseEvent`&#xA;rather than a `PointerEvent`.`'none'`: the highlight changed for another reason, such as an item receiving or losing focus. With `items`, the highlighted item may not be rendered yet, so scroll it into view. It's&#xA;reported again when the user presses Space or Enter after it scrolled out of the rendered&#xA;items.&#xA;`eventDetails.index` is `-1` when no item is highlighted. |
 | disabled             | `boolean`                                                                                                   | `false`      | Whether the component should ignore user interaction.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -293,14 +293,16 @@ type ReturnValue = ListboxItemCollection<Item, ListboxPrimitiveValue>;
 A collection whose items are grouped, created by the `groupBy()` method of a collection. Pass
 it to the root's `items` prop.
 
+Its rows are numbered the way a virtualizer lays them out: a label row before each group's
+items. `length`, `at()`, `indexOf()` and `groupAt()` take or return row indexes.
+
+**Properties:**
+
+| Property | Type     | Modifiers | Description                                                                                         |
+| :------- | :------- | :-------- | :-------------------------------------------------------------------------------------------------- |
+| length   | `number` | readonly  | How many rows there are: the items, and a label row per group. Use it as a virtualizer's&#xA;count. |
+
 **Methods:**
-
-```typescript
-function mapGroups(callback: (group: Group, items: Item[], index: number) => Result): Result[];
-```
-
-Calls a function for each group, in order, with the group, its items and its position, and
-returns the results. Use it to render the items by group.
 
 ```typescript
 function get(value: Value): Item | undefined;
@@ -309,30 +311,53 @@ function get(value: Value): Item | undefined;
 Returns the item with a value, or `undefined` when there's none.
 
 ```typescript
-function map(callback: (item: Item, index: number) => Result): Result[];
+function at(rowIndex: number): Item | ListboxRowGroup<Group>;
 ```
 
-Calls a function for each item, in order, and returns the results. Use it to render the items,
-so they stay in the collection's order. The items of a grouped collection are visited without
-their groups.
+Returns the row at an index from `0` to `length - 1`: the group on a group's label row, and
+the item on an item's row. Use `isGroup()` to tell them apart.
 
 ```typescript
-function groupBy(getGroup: (item: Item) => Group): ListboxGroupedItemCollection<Item, Value, Group>;
+function isGroup(row: Item | ListboxRowGroup<Group>): boolean;
 ```
 
-Returns a collection of the same items by group. The function returns the group an item
-belongs to. Return a primitive, such as the group's ID, or an object your data already
-shares, such as `track.album` when tracks share their album object. Don't create an object
-per item: groups are compared by identity, so each one would be a group of its own.
+Whether a row returned by `at()` is a group. Groups are recognized by identity, so an item
+that is the same value as a group, such as a string grouped by an equal string, reads as a
+group.
 
-Groups are in the order their first items appear, and the items of a group are moved next to
-each other, so the order of the items can differ from this collection's.
+```typescript
+function indexOf(value: Value): number;
+```
+
+Returns the row index of the item with a value, or `-1` when there's none. Use it to scroll a
+virtualizer to an item.
+
+```typescript
+function groupAt(rowIndex: number): Group;
+```
+
+Returns the group the row at an index is in, whether it's the group's label row or one of
+its items' rows.
+
+```typescript
+function groupBy(getGroup: (item: Item) => NextGroup): { length: number };
+```
+
+Returns a collection of the same items grouped another way. See the `groupBy()` of a
+collection created by `Listbox.createItems()`.
 
 ### ListboxItemCollection
 
 A collection created by `Listbox.createItems()`. Pass it to the root's `items` prop.
 
-`Value` is the type `getValue` returns, which is what an item's `value` is.
+`Value` is the type `getValue` returns, which is what an item's `value` is. Its rows are its
+items, so a virtualizer reads it the same way as a collection grouped by `groupBy()`.
+
+**Properties:**
+
+| Property | Type     | Modifiers | Description                                                |
+| :------- | :------- | :-------- | :--------------------------------------------------------- |
+| length   | `number` | readonly  | How many items there are. Use it as a virtualizer's count. |
 
 **Methods:**
 
@@ -343,15 +368,20 @@ function get(value: Value): Item | undefined;
 Returns the item with a value, or `undefined` when there's none.
 
 ```typescript
-function map(callback: (item: Item, index: number) => Result): Result[];
+function at(index: number): Item;
 ```
 
-Calls a function for each item, in order, and returns the results. Use it to render the items,
-so they stay in the collection's order. The items of a grouped collection are visited without
-their groups.
+Returns the item at an index from `0` to `length - 1`.
 
 ```typescript
-function groupBy(getGroup: (item: Item) => Group): ListboxGroupedItemCollection<Item, Value, Group>;
+function indexOf(value: Value): number;
+```
+
+Returns the index of the item with a value, or `-1` when there's none. Use it to scroll a
+virtualizer to an item.
+
+```typescript
+function groupBy(getGroup: (item: Item) => Group): { length: number };
 ```
 
 Returns a collection of the same items by group. The function returns the group an item
@@ -360,7 +390,8 @@ shares, such as `track.album` when tracks share their album object. Don't create
 per item: groups are compared by identity, so each one would be a group of its own.
 
 Groups are in the order their first items appear, and the items of a group are moved next to
-each other, so the order of the items can differ from this collection's.
+each other, so the order of the items can differ from the data's. Read them with `at()` to
+keep the collection's order.
 
 ## Additional Types
 
@@ -439,6 +470,15 @@ declare namespace ListboxPreviewListDataAttributes {
 type ListboxPrimitiveValue = string | number | bigint | boolean;
 ```
 
+### ListboxRowGroup
+
+A group as a grouped collection's `at()` returns it on a label row. The brand is only in its
+type, so that `isGroup()` narrows correctly even when items have the same type as the groups.
+
+```typescript
+type ListboxRowGroup<Group> = Group & { '__@listboxRowGroupBrand@16628': true };
+```
+
 ## Export Groups
 
 - `ListboxPreview.Root`: `ListboxPreview.Root`, `ListboxPreview.Root.Props`, `ListboxPreview.Root.State`, `ListboxPreview.Root.ChangeEventReason`, `ListboxPreview.Root.ChangeEventDetails`, `ListboxPreview.Root.HighlightEventReason`, `ListboxPreview.Root.HighlightEventDetails`
@@ -449,7 +489,7 @@ type ListboxPrimitiveValue = string | number | bigint | boolean;
 - `ListboxPreview.Group`: `ListboxPreview.Group`, `ListboxPreview.Group.State`, `ListboxPreview.Group.Props`
 - `ListboxPreview.GroupLabel`: `ListboxPreview.GroupLabel`, `ListboxPreview.GroupLabel.State`, `ListboxPreview.GroupLabel.Props`
 - `ListboxPreview.createItems`
-- `Default`: `ListboxPreviewRootProps`, `ListboxPreviewRootState`, `ListboxPreviewRootChangeEventReason`, `ListboxPreviewRootChangeEventDetails`, `ListboxPreviewRootHighlightEventReason`, `ListboxPreviewRootHighlightEventDetails`, `ListboxPreviewLabelProps`, `ListboxPreviewLabelState`, `ListboxPreviewListProps`, `ListboxPreviewListState`, `ListboxPreviewItemProps`, `ListboxPreviewItemState`, `ListboxPreviewItemIndicatorProps`, `ListboxPreviewItemIndicatorState`, `ListboxPreviewGroupProps`, `ListboxPreviewGroupState`, `ListboxPreviewGroupLabelProps`, `ListboxPreviewGroupLabelState`, `CreateListboxItemsOptions`, `ListboxGroupedItemCollection`, `ListboxItemCollection`, `ListboxPrimitiveValue`, `ListboxPreviewListDataAttributes`, `ListboxPreviewItemDataAttributes`, `ListboxPreviewItemIndicatorDataAttributes`
+- `Default`: `ListboxPreviewRootProps`, `ListboxPreviewRootState`, `ListboxPreviewRootChangeEventReason`, `ListboxPreviewRootChangeEventDetails`, `ListboxPreviewRootHighlightEventReason`, `ListboxPreviewRootHighlightEventDetails`, `ListboxPreviewLabelProps`, `ListboxPreviewLabelState`, `ListboxPreviewListProps`, `ListboxPreviewListState`, `ListboxPreviewItemProps`, `ListboxPreviewItemState`, `ListboxPreviewItemIndicatorProps`, `ListboxPreviewItemIndicatorState`, `ListboxPreviewGroupProps`, `ListboxPreviewGroupState`, `ListboxPreviewGroupLabelProps`, `ListboxPreviewGroupLabelState`, `CreateListboxItemsOptions`, `ListboxGroupedItemCollection`, `ListboxItemCollection`, `ListboxRowGroup`, `ListboxPrimitiveValue`, `ListboxPreviewListDataAttributes`, `ListboxPreviewItemDataAttributes`, `ListboxPreviewItemIndicatorDataAttributes`
 
 ## Canonical Types
 

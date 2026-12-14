@@ -153,7 +153,7 @@ function UserList({ users }: { users: User[] }) {
     <div>
       <Listbox.Root items={items} value={value} onValueChange={setValue}>
         <Listbox.List>
-          {items.map((user) => (
+          {users.map((user) => (
             <Listbox.Item key={user.id} value={user.id}>
               {user.name}
             </Listbox.Item>
@@ -180,7 +180,9 @@ import { DemoListboxGrouped } from './demos/grouped';
 
 Render large lists with a virtualization library such as `@tanstack/react-virtual`. Pass every item to `items` so that keyboard navigation, typeahead, and selection reach the items that aren't rendered, and scroll the highlighted item into view in `onItemHighlighted`. Keep the focused item rendered while it's scrolled out of view, so that it keeps focus and assistive technology can still read it.
 
-To group the items passed to `items`, call `groupBy()` on the collection that [`Listbox.createItems()`](#custom-data) returns, with a function that returns each item's group: a primitive, such as the group's ID, or an object your data already shares, such as `track.album`. Groups are compared by identity, so don't create an object per item: each one would be a group of its own. The grouped collection's `mapGroups()` passes each group with its items, to render them by group. Groups are in the order their first items appear, so render the items from `mapGroups()` to keep them in the collection's order.
+To show group labels, call `groupBy()` on the collection with a function that returns each item's group: a primitive, such as the group's ID, or an object your data already shares, such as `track.album`. Groups are compared by identity, so don't create an object per item: each one would be a group of its own. Groups are in the order their first items appear, and the items of a group are moved next to each other.
+
+The grouped collection numbers its rows the way a virtualizer lays them out, with a label row before each group's items: use `length` as the virtualizer's count, `at()` to read the item on a row or the group on a label row, `isGroup()` to tell them apart, and `groupAt()` to read the group any row is in. `indexOf()` returns the row index of an item by its value, to scroll it into view. `get()` still looks an item up by its value.
 
 import { DemoListboxVirtualized } from './demos/virtualized';
 
