@@ -163,6 +163,29 @@ describe('Listbox.createItems', () => {
       expect(items.map((track) => track.id)).toEqual(['t3', 't1', 't2']);
     });
 
+    it('groups items whose key is the same under a group the second function creates', () => {
+      const items = createTracks(scattered).groupBy(
+        (track) => track.album,
+        (album, albumTracks) => ({ title: album, size: albumTracks.length }),
+      );
+
+      expect(items.mapGroups((album, albumTracks) => [album, albumTracks])).toEqual([
+        [{ title: 'Second', size: 1 }, [tracks[2]]],
+        [{ title: 'First', size: 2 }, [tracks[0], tracks[1]]],
+      ]);
+    });
+
+    it('creates each group once and keeps its identity', () => {
+      const createGroup = vi.fn((album: string) => ({ title: album }));
+      const items = createTracks(tracks).groupBy((track) => track.album, createGroup);
+
+      const first = items.mapGroups((album) => album);
+      const second = items.mapGroups((album) => album);
+
+      expect(createGroup).toHaveBeenCalledTimes(2);
+      expect(second[0]).toBe(first[0]);
+    });
+
     it('groups a grouped collection again from its items', () => {
       const items = createTracks(tracks)
         .groupBy((track) => track.album)

@@ -327,6 +327,10 @@ the group object itself.
 Groups are in the order their first items appear, and the items of a group are moved next to
 each other, so the order of the items can differ from this collection's.
 
+To describe a group with an object created for it, pass a second function. It's called once
+per group, with what the first function returned for the group's items and the items, and
+what it returns is the group. The first function then only has to tell the groups apart.
+
 ### ListboxItemCollection
 
 A collection created by `Listbox.createItems()`. Pass it to the root's `items` prop.
@@ -360,6 +364,10 @@ the group object itself.
 Groups are in the order their first items appear, and the items of a group are moved next to
 each other, so the order of the items can differ from this collection's.
 
+To describe a group with an object created for it, pass a second function. It's called once
+per group, with what the first function returned for the group's items and the items, and
+what it returns is the group. The first function then only has to tell the groups apart.
+
 ## Additional Types
 
 ### CreateListboxItemsOptions
@@ -391,7 +399,10 @@ A group of items in a collection created by `groupBy()`.
 
 ```typescript
 type ListboxItemGroup<Group, Item> = {
-  /** What the function passed to `groupBy()` returned for the items. */
+  /**
+   * What the first function passed to `groupBy()` returned for the items, or what the second one
+   * created from it.
+   */
   group: Group;
   /** The items of the group, in order. */
   items: Item[];

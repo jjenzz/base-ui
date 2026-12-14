@@ -160,6 +160,25 @@ groupedFruits.mapGroups((group, groupItems, index) => {
   return group.label;
 });
 
+// A second function receives the key and the group's items, and `mapGroups` passes what it returned.
+const shapedFruits = Listbox.createItems([{ id: 'a', name: 'Apple', kindId: 1 }], {
+  getValue: (fruit) => fruit.id,
+  getLabel: (fruit) => fruit.name,
+}).groupBy(
+  (fruit) => fruit.kindId,
+  (kindId, kindFruits) => {
+    expectType<number, typeof kindId>(kindId);
+    expectType<readonly { id: string; name: string; kindId: number }[], typeof kindFruits>(
+      kindFruits,
+    );
+    return { id: kindId, size: kindFruits.length };
+  },
+);
+shapedFruits.mapGroups((group) => {
+  expectType<{ id: number; size: number }, typeof group>(group);
+  return group.id;
+});
+
 // Only a grouped collection has `mapGroups`.
 // @ts-expect-error -- `fruits` isn't grouped
 fruits.mapGroups(() => null);
