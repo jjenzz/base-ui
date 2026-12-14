@@ -321,8 +321,9 @@ function groupBy(getGroup: (item: Item) => Group): ListboxGroupedItemCollection<
 ```
 
 Returns a collection of the same items by group. The function returns the group an item
-belongs to: a value that is the same for every item of the group, such as the group's ID or
-the group object itself.
+belongs to. Return a primitive, such as the group's ID, or an object your data already
+shares, such as `track.album` when tracks share their album object. Don't create an object
+per item: groups are compared by identity, so each one would be a group of its own.
 
 Groups are in the order their first items appear, and the items of a group are moved next to
 each other, so the order of the items can differ from this collection's.
@@ -354,8 +355,9 @@ function groupBy(getGroup: (item: Item) => Group): ListboxGroupedItemCollection<
 ```
 
 Returns a collection of the same items by group. The function returns the group an item
-belongs to: a value that is the same for every item of the group, such as the group's ID or
-the group object itself.
+belongs to. Return a primitive, such as the group's ID, or an object your data already
+shares, such as `track.album` when tracks share their album object. Don't create an object
+per item: groups are compared by identity, so each one would be a group of its own.
 
 Groups are in the order their first items appear, and the items of a group are moved next to
 each other, so the order of the items can differ from this collection's.

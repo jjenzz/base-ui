@@ -53,8 +53,9 @@ export declare class ListboxItemCollection<in out Item, in out Value> {
   map<Result>(callback: (item: Item, index: number) => Result): Result[];
   /**
    * Returns a collection of the same items by group. The function returns the group an item
-   * belongs to: a value that is the same for every item of the group, such as the group's ID or
-   * the group object itself.
+   * belongs to. Return a primitive, such as the group's ID, or an object your data already
+   * shares, such as `track.album` when tracks share their album object. Don't create an object
+   * per item: groups are compared by identity, so each one would be a group of its own.
    *
    * Groups are in the order their first items appear, and the items of a group are moved next to
    * each other, so the order of the items can differ from this collection's.
@@ -214,6 +215,21 @@ function createCollection<Item, Key extends ListboxPrimitiveValue>(
           groupItems.push(item);
         } else {
           itemsByGroup.set(group, [item]);
+        }
+      }
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        source.length > 1 &&
+        itemsByGroup.size === source.length
+      ) {
+        const [firstGroup] = itemsByGroup.keys();
+        if (typeof firstGroup === 'object' && firstGroup !== null) {
+          warn(
+            'Every item passed to `groupBy()` for the `items` of <Listbox.Root> is in a group of ' +
+              'its own, which usually means the function creates a new object for each item. ' +
+              'Groups are compared by identity, so those objects never match. Return a primitive, ' +
+              "such as the group's ID, or an object the items already share.",
+          );
         }
       }
       const nextGroups = Array.from(itemsByGroup, ([group, groupItems]) => ({

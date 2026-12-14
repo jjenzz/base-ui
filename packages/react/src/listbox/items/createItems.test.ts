@@ -116,7 +116,8 @@ describe('Listbox.createItems', () => {
       ]);
     });
 
-    it('groups items by the identity of an object group', () => {
+    it('groups items by the identity of an object the items share, without a warning', () => {
+      const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const first = { title: 'First' };
       const second = { title: 'Second' };
       const data = [
@@ -133,6 +134,17 @@ describe('Listbox.createItems', () => {
         [first, 1],
         [second, 2],
       ]);
+      expect(consoleWarnSpy).not.toHaveBeenCalled();
+    });
+
+    it('warns when every item is in a group of its own because each has its own object', () => {
+      const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const items = createTracks(tracks).groupBy((track) => ({ title: track.album }));
+
+      expect(items.mapGroups((album) => album.title)).toEqual(['First', 'First', 'Second']);
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('is in a group of its own'),
+      );
     });
 
     it('collects the items of a group that are apart, with groups in order of appearance', () => {
