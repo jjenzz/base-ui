@@ -75,17 +75,16 @@ export default function ExampleListboxVirtualized() {
   return (
     <Listbox.Root
       items={items}
-      onItemHighlighted={(trackId, eventDetails) => {
+      onItemHighlighted={(_, eventDetails) => {
         // The highlight clears when the pointer leaves the list, but the item keeps focus, so the
         // last highlighted row stays rendered.
-        if (trackId === undefined) {
+        if (eventDetails.index === -1) {
           return;
         }
-        const rowIndex = items.indexOf(trackId);
-        setHighlightedRow(rowIndex);
+        setHighlightedRow(eventDetails.index);
         // Scroll the highlighted item into view.
         if (eventDetails.reason !== 'pointer') {
-          virtualizer.scrollToIndex(rowIndex);
+          virtualizer.scrollToIndex(eventDetails.index);
         }
       }}
     >

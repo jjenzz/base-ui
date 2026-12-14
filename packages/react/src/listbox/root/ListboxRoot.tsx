@@ -153,6 +153,7 @@ export function ListboxRoot<Value, Multiple extends boolean | 'opt-in' | undefin
 
   useHighlightChangeNotifier<Value>({
     store,
+    items: itemsProp,
     onItemHighlighted,
   });
 
@@ -231,8 +232,8 @@ export interface ListboxRootProps<Value, Multiple extends boolean | 'opt-in' | u
    *
    * With `items`, the highlighted item may not be rendered yet, so scroll it into view. It's
    * reported again when the user presses Space or Enter after it scrolled out of the rendered
-   * items.
-   * `eventDetails.index` is `-1` when no item is highlighted.
+   * items. Scroll to `eventDetails.index`, which counts the label rows of a grouped collection.
+   * It's `-1` when no item is highlighted.
    */
   onItemHighlighted?:
     | ((
@@ -269,7 +270,10 @@ export type ListboxRootHighlightEventDetails = BaseUIHighlightEventDetails<
   ListboxRootHighlightEventReason,
   {
     /**
-     * The index of the highlighted item in the list, or `-1` when no item is highlighted.
+     * The row index of the highlighted item, or `-1` when no item is highlighted. It's the item's
+     * index, except with a collection grouped by `groupBy()`, which counts a label row before each
+     * group, the same as the collection's `length`, `at()` and `indexOf()`. Pass it to a
+     * virtualizer to scroll the highlighted item into view.
      */
     index: number;
   }

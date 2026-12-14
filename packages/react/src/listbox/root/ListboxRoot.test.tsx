@@ -403,6 +403,40 @@ describe('<Listbox.Root />', () => {
       expect(eventDetails.index).toBe(-1);
     });
 
+    it('reports the item index with a collection that is not grouped', async () => {
+      const handleItemHighlighted = vi.fn();
+      const fruits = [
+        { id: 'apple', name: 'Apple' },
+        { id: 'banana', name: 'Banana' },
+        { id: 'cherry', name: 'Cherry' },
+      ];
+      const items = Listbox.createItems(fruits, {
+        getValue: (fruit) => fruit.id,
+        getLabel: (fruit) => fruit.name,
+      });
+      await render(
+        <Listbox.Root items={items} onItemHighlighted={handleItemHighlighted}>
+          <Listbox.List>
+            {fruits.map((fruit) => (
+              <Listbox.Item key={fruit.id} value={fruit.id}>
+                {fruit.name}
+              </Listbox.Item>
+            ))}
+          </Listbox.List>
+        </Listbox.Root>,
+      );
+
+      await act(async () => screen.getByRole('option', { name: 'Apple' }).focus());
+      handleItemHighlighted.mockClear();
+      fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'End' });
+      await flushMicrotasks();
+
+      expect(handleItemHighlighted).toHaveBeenLastCalledWith(
+        'cherry',
+        expect.objectContaining({ index: 2 }),
+      );
+    });
+
     it('reports focus without navigation with the none reason', async () => {
       const handleItemHighlighted = vi.fn();
       await renderList(handleItemHighlighted);
@@ -4277,9 +4311,10 @@ describe('<Listbox.Root />', () => {
         fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'ArrowDown' });
         await flushMicrotasks();
 
+        // The index counts the label rows of both groups: Fruits, Apple, Banana, Vegetables, Carrot.
         expect(handleItemHighlighted).toHaveBeenLastCalledWith(
           'Carrot',
-          expect.objectContaining({ reason: 'keyboard', index: 2 }),
+          expect.objectContaining({ reason: 'keyboard', index: 4 }),
         );
       });
     });

@@ -182,7 +182,7 @@ Render large lists with a virtualization library such as `@tanstack/react-virtua
 
 To show group labels, call `groupBy()` on the collection with a function that returns each item's group: a primitive, such as the group's ID, or an object your data already shares, such as `track.album`. Groups are compared by identity, so don't create an object per item: each one would be a group of its own. Groups are in the order their first items appear, and the items of a group are moved next to each other.
 
-The grouped collection numbers its rows the way a virtualizer lays them out, with a label row before each group's items: use `length` as the virtualizer's count, `at()` to read the item on a row or the group on a label row, `isGroup()` to tell them apart, and `groupAt()` to read the group any row is in. `indexOf()` returns the row index of an item by its value, to scroll it into view. `get()` still looks an item up by its value.
+The grouped collection numbers its rows the way a virtualizer lays them out, with a label row before each group's items: use `length` as the virtualizer's count, `at()` to read the item on a row or the group on a label row, `isGroup()` to tell them apart, and `groupAt()` to read the group any row is in. `onItemHighlighted` passes the highlighted item's row index as `eventDetails.index`, to scroll it into view, and `indexOf()` returns the row index of any item by its value. `get()` still looks an item up by its value.
 
 import { DemoListboxVirtualized } from './demos/virtualized';
 

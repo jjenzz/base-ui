@@ -17,6 +17,8 @@ import type { ListboxRoot } from '../root/ListboxRoot';
  */
 export function useHighlightChangeNotifier<Value>(params: {
   store: ListboxStore;
+  /** The root's `items`: an array or a collection, whose `indexOf()` returns an item's row. */
+  items: { indexOf: (value: any) => number } | undefined;
   onItemHighlighted:
     | ((
         highlightedValue: Value | undefined,
@@ -24,17 +26,20 @@ export function useHighlightChangeNotifier<Value>(params: {
       ) => void)
     | undefined;
 }): void {
-  const { store, onItemHighlighted } = params;
+  const { store, items, onItemHighlighted } = params;
 
   const notify = useStableCallback((index: number, value: Value | undefined) => {
     if (!onItemHighlighted) {
       return;
     }
     const event = store.context.highlightEvent;
+    // The row a virtualizer lays out, which counts the label rows of a grouped collection. Without
+    // `items`, an item's row is its position.
+    const rowIndex = index === -1 ? -1 : (items?.indexOf(value) ?? index);
     onItemHighlighted(
       value,
       createGenericEventDetails(getHighlightReason(event), event, {
-        index,
+        index: rowIndex,
       }) as ListboxRoot.HighlightEventDetails,
     );
   });
