@@ -41,7 +41,7 @@ const itemOptions = {
 };
 
 const flatItems = Listbox.createItems(tracks, itemOptions);
-// The data is nested, and `getGroup` reads an item's group, so each track needs a way to its album.
+// The data is nested, and `groupBy` reads an item's group, so each track needs a way to its album.
 const albumOfTrack = new Map(
   albums.flatMap((album) => album.tracks.map((track) => [track, album] as const)),
 );
