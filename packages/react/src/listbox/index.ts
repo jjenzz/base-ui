@@ -34,6 +34,7 @@ export type {
 } from './group-label/ListboxGroupLabel';
 export type {
   CreateListboxItemsOptions,
+  ListboxGroupedItemCollection,
   ListboxItemCollection,
   ListboxItemGroup,
   ListboxPrimitiveValue,

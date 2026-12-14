@@ -99,12 +99,11 @@ const rowCollection = Listbox.createItems(trackRows, {
   getValue: (track) => track.id,
   getLabel: (track) => track.title,
   isDisabled: (track) => track.explicit,
-  getGroup: (track) => track.albumId,
-});
+}).groupBy((track) => track.albumId);
 
 const albumTitles = new Map(albumRows.map((album) => [album.id, album.title]));
 
-// 3. Nested data. This API takes a flat array whose items know their group, so the application
+// 3. Nested data. This API groups a flat array by what each item says its group is, so the application
 // flattens the albums first and keeps a way from each track to its album.
 const albumOfTrack = new Map(
   nestedAlbums.flatMap((album) => album.tracks.map((track) => [track, album] as const)),
@@ -114,8 +113,7 @@ const nestedCollection = Listbox.createItems(Array.from(albumOfTrack.keys()), {
   getValue: (track) => track.id,
   getLabel: (track) => track.title,
   isDisabled: (track) => track.explicit,
-  getGroup: (track) => albumOfTrack.get(track)!,
-});
+}).groupBy((track) => albumOfTrack.get(track)!);
 
 /* ------------------------------------------------------------------------------------------------
  * Experiment

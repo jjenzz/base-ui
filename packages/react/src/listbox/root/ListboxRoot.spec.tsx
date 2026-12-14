@@ -142,14 +142,13 @@ fruits.get(1);
 // @ts-expect-error -- objects go through `Listbox.createItems()`
 <Listbox.Root items={[{ value: 'a', label: 'Apple' }]} />;
 
-// `getGroup` receives an item, and `mapGroups` passes what it returned with the group's items.
+// `groupBy` receives an item, and `mapGroups` passes what it returned with the group's items.
 const groupedFruits = Listbox.createItems([{ id: 'a', name: 'Apple', kind: { label: 'Fruits' } }], {
   getValue: (fruit) => fruit.id,
   getLabel: (fruit) => fruit.name,
-  getGroup: (fruit) => {
-    expectType<{ id: string; name: string; kind: { label: string } }, typeof fruit>(fruit);
-    return fruit.kind;
-  },
+}).groupBy((fruit) => {
+  expectType<{ id: string; name: string; kind: { label: string } }, typeof fruit>(fruit);
+  return fruit.kind;
 });
 <Listbox.Root items={groupedFruits} defaultValue="a" />;
 groupedFruits.mapGroups((group, groupItems, index) => {
@@ -161,11 +160,9 @@ groupedFruits.mapGroups((group, groupItems, index) => {
   return group.label;
 });
 
-// Without `getGroup` the group is unknown.
-fruits.mapGroups((group) => {
-  expectType<unknown, typeof group>(group);
-  return null;
-});
+// Only a grouped collection has `mapGroups`.
+// @ts-expect-error -- `fruits` isn't grouped
+fruits.mapGroups(() => null);
 
 // `map` passes each item and its position.
 fruits.map((fruit, index) => {

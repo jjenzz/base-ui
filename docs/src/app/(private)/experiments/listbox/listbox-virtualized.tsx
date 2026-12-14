@@ -47,8 +47,7 @@ const albumOfTrack = new Map(
 );
 const groupedItems = Listbox.createItems(tracks, {
   ...itemOptions,
-  getGroup: (track) => albumOfTrack.get(track)!,
-});
+}).groupBy((track) => albumOfTrack.get(track)!);
 
 // The virtualizer lays out one row per track, and with groups one per album label too.
 const flatRows: Row[] = tracks.map((track) => ({ album: null, track }));

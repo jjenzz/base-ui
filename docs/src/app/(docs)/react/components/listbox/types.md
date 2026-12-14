@@ -87,12 +87,12 @@ Renders a `<div>` element.
 
 **List Props:**
 
-| Prop      | Type                                                                                              | Default | Description                                                                                                                                                                                                                                                                   |
-| :-------- | :------------------------------------------------------------------------------------------------ | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| children  | `React.ReactNode \| ((item: any, index: number) => React.ReactNode)`                              | -       | The items of the list. A function renders each of the root's `items`: it receives an item and&#xA;its index. When the items are grouped with `getGroup`, it receives each group as an object&#xA;with `group`, what `getGroup` returned, and `items`, the items of the group. |
-| className | `string \| ((state: ListboxPreview.List.State) => string \| undefined)`                           | -       | CSS class applied to the element, or a function that&#xA;returns a class based on the component's state.                                                                                                                                                                      |
-| style     | `React.CSSProperties \| ((state: ListboxPreview.List.State) => React.CSSProperties \| undefined)` | -       | Style applied to the element, or a function that&#xA;returns a style object based on the component's state.                                                                                                                                                                   |
-| render    | `ReactElement \| ((props: HTMLProps, state: ListboxPreview.List.State) => ReactElement)`          | -       | Allows you to replace the component's HTML element&#xA;with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render.                                                                                 |
+| Prop      | Type                                                                                              | Default | Description                                                                                                                                                                                                                                                                                                |
+| :-------- | :------------------------------------------------------------------------------------------------ | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| children  | `React.ReactNode \| ((item: any, index: number) => React.ReactNode)`                              | -       | The items of the list. A function renders each of the root's `items`: it receives an item and&#xA;its index. When the items are grouped with `groupBy()`, it receives each group as an object&#xA;with `group`, what the function passed to `groupBy()` returned, and `items`, the items of&#xA;the group. |
+| className | `string \| ((state: ListboxPreview.List.State) => string \| undefined)`                           | -       | CSS class applied to the element, or a function that&#xA;returns a class based on the component's state.                                                                                                                                                                                                   |
+| style     | `React.CSSProperties \| ((state: ListboxPreview.List.State) => React.CSSProperties \| undefined)` | -       | Style applied to the element, or a function that&#xA;returns a style object based on the component's state.                                                                                                                                                                                                |
+| render    | `ReactElement \| ((props: HTMLProps, state: ListboxPreview.List.State) => ReactElement)`          | -       | Allows you to replace the component's HTML element&#xA;with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render.                                                                                                              |
 
 **List Data Attributes:**
 
@@ -271,23 +271,62 @@ type ListboxPreviewItemIndicatorState = {
 Creates a collection for the root's `items` prop from data of any shape. Items are identified
 by the value `getValue` returns, and a virtualized list reaches items that aren't rendered.
 
-To group the items, return each item's group from `getGroup`.
+To group the items, call the collection's `groupBy()`.
 
 Create static collections at module scope, and wrap dynamic ones in `React.useMemo()` keyed by
 their data.
 
 **Parameters:**
 
-| Parameter | Type                                          | Default | Description                                                     |
-| :-------- | :-------------------------------------------- | :------ | :-------------------------------------------------------------- |
-| data      | `readonly Item[] \| undefined`                | -       | The items, or `undefined` while they are loading.               |
-| options   | `CreateListboxItemsOptions<Item, Key, Group>` | -       | Accessors for an item's value, label, disabled state and group. |
+| Parameter | Type                                   | Default | Description                                              |
+| :-------- | :------------------------------------- | :------ | :------------------------------------------------------- |
+| data      | `readonly Item[] \| undefined`         | -       | The items, or `undefined` while they are loading.        |
+| options   | `CreateListboxItemsOptions<Item, Key>` | -       | Accessors for an item's value, label and disabled state. |
 
 **Return Value:**
 
 ```tsx
-type ReturnValue = ListboxItemCollection<Item, ListboxPrimitiveValue, Group>;
+type ReturnValue = ListboxItemCollection<Item, ListboxPrimitiveValue>;
 ```
+
+### ListboxGroupedItemCollection
+
+A collection whose items are grouped, created by the `groupBy()` method of a collection. Pass
+it to the root's `items` prop.
+
+**Methods:**
+
+```typescript
+function mapGroups(callback: (group: Group, items: Item[], index: number) => Result): Result[];
+```
+
+Calls a function for each group, in order, with the group, its items and its position, and
+returns the results. Use it to render the items by group.
+
+```typescript
+function get(value: Value): Item | undefined;
+```
+
+Returns the item with a value, or `undefined` when there's none.
+
+```typescript
+function map(callback: (item: Item, index: number) => Result): Result[];
+```
+
+Calls a function for each item, in order, and returns the results. Use it to render the items,
+so they stay in the collection's order. The items of a grouped collection are visited without
+their groups.
+
+```typescript
+function groupBy(getGroup: (item: Item) => Group): ListboxGroupedItemCollection<Item, Value, Group>;
+```
+
+Returns a collection of the same items by group. The function returns the group an item
+belongs to: a value that is the same for every item of the group, such as the group's ID or
+the group object itself.
+
+Groups are in the order their first items appear, and the items of a group are moved next to
+each other, so the order of the items can differ from this collection's.
 
 ### ListboxItemCollection
 
@@ -308,23 +347,26 @@ function map(callback: (item: Item, index: number) => Result): Result[];
 ```
 
 Calls a function for each item, in order, and returns the results. Use it to render the items,
-so they stay in the collection's order. The items of grouped data are visited without their
-groups.
+so they stay in the collection's order. The items of a grouped collection are visited without
+their groups.
 
 ```typescript
-function mapGroups(callback: (group: Group, items: Item[], index: number) => Result): Result[];
+function groupBy(getGroup: (item: Item) => Group): ListboxGroupedItemCollection<Item, Value, Group>;
 ```
 
-Calls a function for each group, in order, with what `getGroup` returned for its items and
-the items themselves, and returns the results. Use it to render the items by group. Returns
-an empty array when the collection has no `getGroup`.
+Returns a collection of the same items by group. The function returns the group an item
+belongs to: a value that is the same for every item of the group, such as the group's ID or
+the group object itself.
+
+Groups are in the order their first items appear, and the items of a group are moved next to
+each other, so the order of the items can differ from this collection's.
 
 ## Additional Types
 
 ### CreateListboxItemsOptions
 
 ```typescript
-type CreateListboxItemsOptions<Item, Key extends ListboxPrimitiveValue, Group = unknown> = {
+type CreateListboxItemsOptions<Item, Key extends ListboxPrimitiveValue> = {
   /**
    * Projects an item to the primitive value that identifies it. Each item must derive a unique
    * value. Prefer stable IDs from your application data.
@@ -341,25 +383,16 @@ type CreateListboxItemsOptions<Item, Key extends ListboxPrimitiveValue, Group = 
    * @default () => false
    */
   isDisabled?: (item: Item) => boolean;
-  /**
-   * Returns the group an item belongs to: a value that is the same for every item of the group,
-   * such as the group's ID or the group object itself. The items of a group must be next to each
-   * other in the data.
-   *
-   * The collection's `mapGroups()` and a function child of `Listbox.List` then receive the items
-   * by group.
-   */
-  getGroup?: (item: Item) => Group;
 };
 ```
 
 ### ListboxItemGroup
 
-A group of items in a collection whose items were grouped with `getGroup`.
+A group of items in a collection created by `groupBy()`.
 
 ```typescript
 type ListboxItemGroup<Group, Item> = {
-  /** What `getGroup` returned for the items. */
+  /** What the function passed to `groupBy()` returned for the items. */
   group: Group;
   /** The items of the group, in order. */
   items: Item[];
@@ -428,7 +461,7 @@ type ListboxPrimitiveValue = string | number | bigint | boolean;
 - `ListboxPreview.Group`: `ListboxPreview.Group`, `ListboxPreview.Group.State`, `ListboxPreview.Group.Props`
 - `ListboxPreview.GroupLabel`: `ListboxPreview.GroupLabel`, `ListboxPreview.GroupLabel.State`, `ListboxPreview.GroupLabel.Props`
 - `ListboxPreview.createItems`
-- `Default`: `ListboxPreviewRootProps`, `ListboxPreviewRootState`, `ListboxPreviewRootChangeEventReason`, `ListboxPreviewRootChangeEventDetails`, `ListboxPreviewRootHighlightEventReason`, `ListboxPreviewRootHighlightEventDetails`, `ListboxPreviewLabelProps`, `ListboxPreviewLabelState`, `ListboxPreviewListProps`, `ListboxPreviewListState`, `ListboxPreviewItemProps`, `ListboxPreviewItemState`, `ListboxPreviewItemIndicatorProps`, `ListboxPreviewItemIndicatorState`, `ListboxPreviewGroupProps`, `ListboxPreviewGroupState`, `ListboxPreviewGroupLabelProps`, `ListboxPreviewGroupLabelState`, `CreateListboxItemsOptions`, `ListboxItemCollection`, `ListboxItemGroup`, `ListboxPrimitiveValue`, `ListboxPreviewListDataAttributes`, `ListboxPreviewItemDataAttributes`, `ListboxPreviewItemIndicatorDataAttributes`
+- `Default`: `ListboxPreviewRootProps`, `ListboxPreviewRootState`, `ListboxPreviewRootChangeEventReason`, `ListboxPreviewRootChangeEventDetails`, `ListboxPreviewRootHighlightEventReason`, `ListboxPreviewRootHighlightEventDetails`, `ListboxPreviewLabelProps`, `ListboxPreviewLabelState`, `ListboxPreviewListProps`, `ListboxPreviewListState`, `ListboxPreviewItemProps`, `ListboxPreviewItemState`, `ListboxPreviewItemIndicatorProps`, `ListboxPreviewItemIndicatorState`, `ListboxPreviewGroupProps`, `ListboxPreviewGroupState`, `ListboxPreviewGroupLabelProps`, `ListboxPreviewGroupLabelState`, `CreateListboxItemsOptions`, `ListboxGroupedItemCollection`, `ListboxItemCollection`, `ListboxItemGroup`, `ListboxPrimitiveValue`, `ListboxPreviewListDataAttributes`, `ListboxPreviewItemDataAttributes`, `ListboxPreviewItemIndicatorDataAttributes`
 
 ## Canonical Types
 

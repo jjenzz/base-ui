@@ -341,8 +341,9 @@ export interface ListboxListProps extends Omit<
 > {
   /**
    * The items of the list. A function renders each of the root's `items`: it receives an item and
-   * its index. When the items are grouped with `getGroup`, it receives each group as an object
-   * with `group`, what `getGroup` returned, and `items`, the items of the group.
+   * its index. When the items are grouped with `groupBy()`, it receives each group as an object
+   * with `group`, what the function passed to `groupBy()` returned, and `items`, the items of
+   * the group.
    */
   children?: React.ReactNode | ((item: any, index: number) => React.ReactNode);
 }

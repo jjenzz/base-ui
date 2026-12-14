@@ -3,11 +3,7 @@ import { warn } from '@base-ui/utils/warn';
 
 export type ListboxPrimitiveValue = string | number | bigint | boolean;
 
-export interface CreateListboxItemsOptions<
-  Item,
-  Key extends ListboxPrimitiveValue,
-  Group = unknown,
-> {
+export interface CreateListboxItemsOptions<Item, Key extends ListboxPrimitiveValue> {
   /**
    * Projects an item to the primitive value that identifies it. Each item must derive a unique
    * value. Prefer stable IDs from your application data.
@@ -26,22 +22,13 @@ export interface CreateListboxItemsOptions<
    * @default () => false
    */
   isDisabled?: ((item: Item) => boolean) | undefined;
-  /**
-   * Returns the group an item belongs to: a value that is the same for every item of the group,
-   * such as the group's ID or the group object itself. The items of a group must be next to each
-   * other in the data.
-   *
-   * The collection's `mapGroups()` and a function child of `Listbox.List` then receive the items
-   * by group.
-   */
-  getGroup?: ((item: Item) => Group) | undefined;
 }
 
 /**
- * A group of items in a collection whose items were grouped with `getGroup`.
+ * A group of items in a collection created by `groupBy()`.
  */
 export interface ListboxItemGroup<Group, Item> {
-  /** What `getGroup` returned for the items. */
+  /** What the function passed to `groupBy()` returned for the items. */
   group: Group;
   /** The items of the group, in order. */
   items: readonly Item[];
@@ -52,8 +39,8 @@ export interface ListboxItemGroup<Group, Item> {
  *
  * `Value` is the type `getValue` returns, which is what an item's `value` is.
  */
-export declare class ListboxItemCollection<in out Item, in out Value, out Group = unknown> {
-  private constructor();
+export declare class ListboxItemCollection<in out Item, in out Value> {
+  protected constructor();
   // The list emits the collection's values and looks items up by them, so a collection fits only
   // a listbox with the same value type.
   private readonly __listboxItemCollectionBrand: (item: Item, value: Value) => Value;
@@ -63,14 +50,35 @@ export declare class ListboxItemCollection<in out Item, in out Value, out Group 
   get(value: Value): Item | undefined;
   /**
    * Calls a function for each item, in order, and returns the results. Use it to render the items,
-   * so they stay in the collection's order. The items of grouped data are visited without their
-   * groups.
+   * so they stay in the collection's order. The items of a grouped collection are visited without
+   * their groups.
    */
   map<Result>(callback: (item: Item, index: number) => Result): Result[];
   /**
-   * Calls a function for each group, in order, with what `getGroup` returned for its items and
-   * the items themselves, and returns the results. Use it to render the items by group. Returns
-   * an empty array when the collection has no `getGroup`.
+   * Returns a collection of the same items by group. The function returns the group an item
+   * belongs to: a value that is the same for every item of the group, such as the group's ID or
+   * the group object itself.
+   *
+   * Groups are in the order their first items appear, and the items of a group are moved next to
+   * each other, so the order of the items can differ from this collection's.
+   */
+  groupBy<Group>(getGroup: (item: Item) => Group): ListboxGroupedItemCollection<Item, Value, Group>;
+}
+
+/**
+ * A collection whose items are grouped, created by the `groupBy()` method of a collection. Pass
+ * it to the root's `items` prop.
+ */
+export declare class ListboxGroupedItemCollection<
+  in out Item,
+  in out Value,
+  out Group,
+> extends ListboxItemCollection<Item, Value> {
+  private constructor();
+  private readonly __listboxGroupedItemCollectionBrand: Group;
+  /**
+   * Calls a function for each group, in order, with the group, its items and its position, and
+   * returns the results. Use it to render the items by group.
    */
   mapGroups<Result>(
     callback: (group: Group, items: readonly Item[], index: number) => Result,
@@ -95,10 +103,14 @@ export interface ListboxItems<Item = any, Key extends ListboxPrimitiveValue = an
   map: <Result>(callback: (item: Item, index: number) => Result) => Result[];
   /** Every item, in order, without the groups. */
   list: readonly Item[];
-  /** Calls a function for each group, in order. */
-  mapGroups: <Result>(
-    callback: (group: any, items: readonly Item[], index: number) => Result,
-  ) => Result[];
+  /** Returns a collection of the same items by group. */
+  groupBy: (getGroup: (item: Item) => unknown) => ListboxItems<Item, Key>;
+  /** Calls a function for each group, in order. Only a grouped collection has it. */
+  mapGroups?:
+    | (<Result>(
+        callback: (group: any, items: readonly Item[], index: number) => Result,
+      ) => Result[])
+    | undefined;
   /** The items by group, or `undefined` when they aren't grouped. */
   groups: readonly ListboxItemGroup<unknown, Item>[] | undefined;
 }
@@ -107,7 +119,7 @@ export interface ListboxItems<Item = any, Key extends ListboxPrimitiveValue = an
  * Creates a collection for the root's `items` prop from data of any shape. Items are identified
  * by the value `getValue` returns, and a virtualized list reaches items that aren't rendered.
  *
- * To group the items, return each item's group from `getGroup`.
+ * To group the items, call the collection's `groupBy()`.
  *
  * Create static collections at module scope, and wrap dynamic ones in `React.useMemo()` keyed by
  * their data.
@@ -115,48 +127,26 @@ export interface ListboxItems<Item = any, Key extends ListboxPrimitiveValue = an
  * Documentation: [Base UI Listbox](https://base-ui.com/react/components/listbox)
  *
  * @param data The items, or `undefined` while they are loading.
- * @param options Accessors for an item's value, label, disabled state and group.
+ * @param options Accessors for an item's value, label and disabled state.
  */
-export function createListboxItems<Item, Key extends ListboxPrimitiveValue, Group = unknown>(
+export function createListboxItems<Item, Key extends ListboxPrimitiveValue>(
   /** @type readonly Item[] | undefined */
   data: readonly Item[] | undefined,
-  /** @type CreateListboxItemsOptions<Item, Key, Group> */
-  options: CreateListboxItemsOptions<Item, Key, Group>,
-): ListboxItemCollection<Item, Key, Group> {
-  const { getValue, getLabel, isDisabled, getGroup } = options;
-  const source: readonly Item[] = data ?? [];
+  /** @type CreateListboxItemsOptions<Item, Key> */
+  options: CreateListboxItemsOptions<Item, Key>,
+): ListboxItemCollection<Item, Key> {
+  return createCollection(data ?? [], options, undefined) as unknown as ListboxItemCollection<
+    Item,
+    Key
+  >;
+}
 
-  // Built on first use, like the index below.
-  let groups: ListboxItemGroup<Group, Item>[] | undefined;
-
-  function getGroups() {
-    if (groups || getGroup == null) {
-      return groups;
-    }
-    groups = [];
-    let current: { group: Group; items: Item[] } | undefined;
-    const seen = process.env.NODE_ENV !== 'production' ? new Set<Group>() : undefined;
-    for (let index = 0; index < source.length; index += 1) {
-      const item = source[index];
-      const group = getGroup(item);
-      if (!current || !Object.is(current.group, group)) {
-        if (process.env.NODE_ENV !== 'production') {
-          if (seen?.has(group)) {
-            error(
-              `The items of the group ${String(group)} in the \`items\` of <Listbox.Root> are not ` +
-                'next to each other, so the group is rendered more than once. Sort the items so ' +
-                'that those `getGroup` returns the same value for follow one another.',
-            );
-          }
-          seen?.add(group);
-        }
-        current = { group, items: [] };
-        groups.push(current);
-      }
-      current.items.push(item);
-    }
-    return groups;
-  }
+function createCollection<Item, Key extends ListboxPrimitiveValue>(
+  source: readonly Item[],
+  options: CreateListboxItemsOptions<Item, Key>,
+  groups: readonly ListboxItemGroup<unknown, Item>[] | undefined,
+): ListboxItems<Item, Key> {
+  const { getValue, getLabel, isDisabled } = options;
 
   // Built on first lookup, which a list makes as soon as it renders an item, so only a collection
   // that's never rendered skips deriving every key. It's a memo of `data`, which doesn't change,
@@ -221,12 +211,34 @@ export function createListboxItems<Item, Key extends ListboxPrimitiveValue, Grou
       isDisabled != null && isInRange(index) ? isDisabled(source[index]) : false,
     map: (callback) => source.map((item, index) => callback(item, index)),
     list: source,
-    mapGroups: (callback) =>
-      (getGroups() ?? []).map((entry, index) => callback(entry.group, entry.items, index)),
-    get groups() {
-      return getGroups();
+    groupBy(getGroup) {
+      // A `Map` keeps the groups in the order their first items appear.
+      const itemsByGroup = new Map<unknown, Item[]>();
+      for (let index = 0; index < source.length; index += 1) {
+        const item = source[index];
+        const group = getGroup(item);
+        const groupItems = itemsByGroup.get(group);
+        if (groupItems) {
+          groupItems.push(item);
+        } else {
+          itemsByGroup.set(group, [item]);
+        }
+      }
+      const nextGroups = Array.from(itemsByGroup, ([group, groupItems]) => ({
+        group,
+        items: groupItems,
+      }));
+      return createCollection(
+        nextGroups.flatMap((entry) => entry.items),
+        options,
+        nextGroups,
+      );
     },
+    mapGroups: groups
+      ? (callback) => groups.map((entry, index) => callback(entry.group, entry.items, index))
+      : undefined,
+    groups,
   };
 
-  return items as unknown as ListboxItemCollection<Item, Key, Group>;
+  return items;
 }

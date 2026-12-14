@@ -90,19 +90,23 @@ describe('Listbox.createItems', () => {
     });
   });
 
-  describe('option: getGroup', () => {
+  describe('groupBy', () => {
     const tracks = [
       { id: 't1', album: 'First' },
       { id: 't2', album: 'First' },
       { id: 't3', album: 'Second' },
     ];
+    const scattered = [tracks[2], tracks[0], tracks[1]];
 
-    it('passes each group and its items to `mapGroups`, in order', () => {
-      const items = Listbox.createItems(tracks, {
+    function createTracks(data: typeof tracks) {
+      return Listbox.createItems(data, {
         getValue: (track) => track.id,
         getLabel: (track) => track.id,
-        getGroup: (track) => track.album,
       });
+    }
+
+    it('passes each group, its items and its position to `mapGroups`, in order', () => {
+      const items = createTracks(tracks).groupBy((track) => track.album);
 
       expect(
         items.mapGroups((album, albumTracks, index) => ({ album, albumTracks, index })),
@@ -123,8 +127,7 @@ describe('Listbox.createItems', () => {
       const items = Listbox.createItems(data, {
         getValue: (track) => track.id,
         getLabel: (track) => track.id,
-        getGroup: (track) => track.album,
-      });
+      }).groupBy((track) => track.album);
 
       expect(items.mapGroups((album, albumTracks) => [album, albumTracks.length])).toEqual([
         [first, 1],
@@ -132,55 +135,43 @@ describe('Listbox.createItems', () => {
       ]);
     });
 
-    it('keeps the items in their order for `map` and `get`', () => {
-      const items = Listbox.createItems(tracks, {
-        getValue: (track) => track.id,
-        getLabel: (track) => track.id,
-        getGroup: (track) => track.album,
-      });
+    it('collects the items of a group that are apart, with groups in order of appearance', () => {
+      const items = createTracks(scattered).groupBy((track) => track.album);
+
+      expect(items.mapGroups((album, albumTracks) => [album, albumTracks])).toEqual([
+        ['Second', [tracks[2]]],
+        ['First', [tracks[0], tracks[1]]],
+      ]);
+    });
+
+    it('visits the items group by group with `map`', () => {
+      const items = createTracks([tracks[0], tracks[2], tracks[1]]).groupBy((track) => track.album);
 
       expect(items.map((track, index) => `${index}:${track.id}`)).toEqual(['0:t1', '1:t2', '2:t3']);
-      expect(items.get('t3')).toBe(tracks[2]);
     });
 
-    it('returns no groups from `mapGroups` without `getGroup`', () => {
-      const items = Listbox.createItems(tracks, {
-        getValue: (track) => track.id,
-        getLabel: (track) => track.id,
-      });
+    it('returns an item of any group by its value', () => {
+      const items = createTracks(scattered).groupBy((track) => track.album);
 
-      expect(items.mapGroups((album) => album)).toEqual([]);
+      expect(items.get('t2')).toBe(tracks[1]);
     });
 
-    it('logs an error and starts another group when the items of a group are apart', () => {
-      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const data = [tracks[0], tracks[2], tracks[1]];
-      const items = Listbox.createItems(data, {
-        getValue: (track) => track.id,
-        getLabel: (track) => track.id,
-        getGroup: (track) => track.album,
-      });
+    it('leaves the collection it was called on in its order', () => {
+      const items = createTracks(scattered);
+      items.groupBy((track) => track.album);
 
-      expect(items.mapGroups((album, albumTracks) => [album, albumTracks.length])).toEqual([
-        ['First', 1],
-        ['Second', 1],
-        ['First', 1],
+      expect(items.map((track) => track.id)).toEqual(['t3', 't1', 't2']);
+    });
+
+    it('groups a grouped collection again from its items', () => {
+      const items = createTracks(tracks)
+        .groupBy((track) => track.album)
+        .groupBy((track) => track.id === 't2');
+
+      expect(items.mapGroups((group, groupTracks) => [group, groupTracks])).toEqual([
+        [false, [tracks[0], tracks[2]]],
+        [true, [tracks[1]]],
       ]);
-      expect(errorSpy).toHaveBeenCalledTimes(1);
-      expect(errorSpy.mock.calls[0][0]).toContain('not next to each other');
-    });
-
-    it('does not log an error when the items of every group are together', () => {
-      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const items = Listbox.createItems(tracks, {
-        getValue: (track) => track.id,
-        getLabel: (track) => track.id,
-        getGroup: (track) => track.album,
-      });
-
-      items.mapGroups((album) => album);
-
-      expect(errorSpy).not.toHaveBeenCalled();
     });
   });
 });

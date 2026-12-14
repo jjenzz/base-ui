@@ -4241,8 +4241,7 @@ describe('<Listbox.Root />', () => {
         getValue: (item) => item,
         getLabel: (item) => item,
         isDisabled: (item) => item === 'Daikon',
-        getGroup: (item) => (item === 'Apple' || item === 'Banana' ? 'Fruits' : 'Vegetables'),
-      });
+      }).groupBy((item) => (item === 'Apple' || item === 'Banana' ? 'Fruits' : 'Vegetables'));
 
       // Renders only the first group.
       function GroupedList(props: Omit<Listbox.Root.Props<string, true>, 'items'>) {

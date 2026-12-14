@@ -116,8 +116,7 @@ describe('<Listbox.List />', () => {
       const items = Listbox.createItems(data, {
         getValue: (item) => item.name,
         getLabel: (item) => item.name,
-        getGroup: (item) => item.kind,
-      });
+      }).groupBy((item) => item.kind);
 
       await render(
         <Listbox.Root items={items}>

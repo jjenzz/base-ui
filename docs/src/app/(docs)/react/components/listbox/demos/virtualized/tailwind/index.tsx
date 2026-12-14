@@ -36,8 +36,7 @@ const items = Listbox.createItems(tracks, {
   getLabel: (track) => track.title,
   // For the demo, every tenth track is disabled.
   isDisabled: (track) => track.id % 10 === 0,
-  getGroup: (track) => track.album,
-});
+}).groupBy((track) => track.album);
 
 // The virtualizer lays out one row per album label and one per track.
 const rows = items
