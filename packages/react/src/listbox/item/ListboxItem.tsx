@@ -184,6 +184,13 @@ export const ListboxItem = React.memo(
     const defaultProps: HTMLProps = {
       role: 'option',
       'aria-selected': selected,
+      // With `items`, a virtualized list renders only some of the items, so assistive technology
+      // can't count them from the DOM. They're counted within the item's group when grouped.
+      ...(items &&
+        hasRegistered && {
+          'aria-setsize': items.setSizeAt(index),
+          'aria-posinset': items.posInSetAt(index),
+        }),
       tabIndex: active && !rootDisabled ? 0 : -1,
       onFocus(event) {
         if (!rootDisabled && isEventFromCurrentTarget(event)) {

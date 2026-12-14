@@ -654,8 +654,6 @@ function FileBrowser() {
                 <Listbox.Item
                   key={file.id}
                   value={file.id}
-                  aria-setsize={files.length}
-                  aria-posinset={virtualRow.index + 1}
                   className={`${classes.Item} ${classes.VirtualRow}`}
                   style={{ transform: `translateY(${virtualRow.start}px)` }}
                   onFocus={() => setFocusedRow(virtualRow.index)}

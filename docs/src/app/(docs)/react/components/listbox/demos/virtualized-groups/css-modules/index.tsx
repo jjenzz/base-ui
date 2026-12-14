@@ -7,26 +7,22 @@ import styles from './index.module.css';
 
 interface Album {
   title: string;
-  size: number;
 }
 
 interface Track {
   id: number;
   title: string;
-  /** The track's position in its album. */
-  position: number;
   album: Album;
 }
 
 const albums: Album[] = Array.from({ length: 100 }, (_, albumIndex) => ({
   title: `Album ${String(albumIndex + 1).padStart(3, '0')}`,
-  size: 30,
 }));
 
 const tracks: Track[] = albums.flatMap((album, albumIndex) =>
-  Array.from({ length: album.size }, (_, trackIndex) => {
-    const id = albumIndex * album.size + trackIndex + 1;
-    return { id, title: `Track ${String(id).padStart(4, '0')}`, position: trackIndex + 1, album };
+  Array.from({ length: 30 }, (_, trackIndex) => {
+    const id = albumIndex * 30 + trackIndex + 1;
+    return { id, title: `Track ${String(id).padStart(4, '0')}`, album };
   }),
 );
 
@@ -120,8 +116,6 @@ export default function ExampleListboxVirtualizedGroups() {
                     <Listbox.Item
                       key={virtualRow.key}
                       value={row.id}
-                      aria-setsize={row.album.size}
-                      aria-posinset={row.position}
                       className={styles.Item}
                       style={style}
                     >

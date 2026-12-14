@@ -83,8 +83,6 @@ export default function ExampleListboxVirtualized() {
                 <Listbox.Item
                   key={virtualRow.key}
                   value={track.id}
-                  aria-setsize={items.length}
-                  aria-posinset={virtualRow.index + 1}
                   className={styles.Item}
                   style={style}
                 >

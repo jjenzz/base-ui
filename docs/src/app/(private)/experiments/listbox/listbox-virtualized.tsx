@@ -11,26 +11,22 @@ import classes from './listbox.module.css';
 
 interface Album {
   title: string;
-  size: number;
 }
 
 interface Track {
   id: number;
   title: string;
-  /** The track's position in its album. */
-  position: number;
   album: Album;
 }
 
 const albums: Album[] = Array.from({ length: 100 }, (_, albumIndex) => ({
   title: `Album ${String(albumIndex + 1).padStart(3, '0')}`,
-  size: 30,
 }));
 
 const tracks: Track[] = albums.flatMap((album, albumIndex) =>
-  Array.from({ length: album.size }, (_, trackIndex) => {
-    const id = albumIndex * album.size + trackIndex + 1;
-    return { id, title: `Track ${String(id).padStart(4, '0')}`, position: trackIndex + 1, album };
+  Array.from({ length: 30 }, (_, trackIndex) => {
+    const id = albumIndex * 30 + trackIndex + 1;
+    return { id, title: `Track ${String(id).padStart(4, '0')}`, album };
   }),
 );
 
@@ -98,13 +94,11 @@ function VirtualizedListbox({ settings }: { settings: Settings }) {
     };
   }
 
-  function renderTrack(virtualRow: VirtualItem, track: Track, setSize: number, position: number) {
+  function renderTrack(virtualRow: VirtualItem, track: Track) {
     return (
       <Listbox.Item
         key={virtualRow.key}
         value={track.id}
-        aria-setsize={setSize}
-        aria-posinset={position}
         className={clsx(classes.Item, classes.Row)}
         style={getRowStyle(virtualRow)}
       >
@@ -174,20 +168,13 @@ function VirtualizedListbox({ settings }: { settings: Settings }) {
                             </Listbox.GroupLabel>
                           );
                         }
-                        return renderTrack(virtualRow, row, row.album.size, row.position);
+                        return renderTrack(virtualRow, row);
                       })}
                     </Listbox.Group>
                   ))
                 : virtualizer
                     .getVirtualItems()
-                    .map((virtualRow) =>
-                      renderTrack(
-                        virtualRow,
-                        flatItems.at(virtualRow.index),
-                        flatItems.length,
-                        virtualRow.index + 1,
-                      ),
-                    )}
+                    .map((virtualRow) => renderTrack(virtualRow, flatItems.at(virtualRow.index)))}
             </div>
           </Listbox.List>
         </div>

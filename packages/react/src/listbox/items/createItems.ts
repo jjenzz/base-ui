@@ -160,6 +160,10 @@ export interface ListboxItems<Item = any, Key extends ListboxPrimitiveValue = an
   isDisabled: (index: number) => boolean;
   /** Every item, in order. */
   list: readonly Item[];
+  /** The size of the item's set for `aria-setsize`: every item, or its group's items. */
+  setSizeAt: (index: number) => number;
+  /** The item's position in its set from 1, for `aria-posinset`. */
+  posInSetAt: (index: number) => number;
 }
 
 /**
@@ -247,6 +251,8 @@ export function createListboxItems<Item, Key extends ListboxPrimitiveValue>(
     isDisabled: (index) =>
       isDisabled != null && isInRange(index) ? isDisabled(source[index]) : false,
     list: source,
+    setSizeAt: () => source.length,
+    posInSetAt: (index) => index + 1,
   };
 
   // The plain collection is its own internal shape: its item-indexed methods are the same.
@@ -306,16 +312,22 @@ function groupListboxItems<Item, Key extends ListboxPrimitiveValue>(
   const rows: unknown[] = [];
   const groupOfRow: unknown[] = [];
   const rowOfItem: number[] = [];
+  // Each item's group's size and its position in the group, for `aria-setsize` and
+  // `aria-posinset`.
+  const setSizeOfItem: number[] = [];
+  const posInSetOfItem: number[] = [];
   const ordered: Item[] = [];
   itemsByGroup.forEach((groupItems, group) => {
     rows.push(group);
     groupOfRow.push(group);
-    for (const item of groupItems) {
+    groupItems.forEach((item, position) => {
       rowOfItem.push(rows.length);
+      setSizeOfItem.push(groupItems.length);
+      posInSetOfItem.push(position + 1);
       rows.push(item);
       groupOfRow.push(group);
       ordered.push(item);
-    }
+    });
   });
 
   // The listbox's parts read the items in their grouped order.
@@ -332,6 +344,10 @@ function groupListboxItems<Item, Key extends ListboxPrimitiveValue>(
     },
     groupBy: createGroupBy(items, options),
     groupAt: (rowIndex: number) => groupOfRow[rowIndex],
-    [LISTBOX_ITEMS]: items,
+    [LISTBOX_ITEMS]: {
+      ...items,
+      setSizeAt: (index: number) => setSizeOfItem[index],
+      posInSetAt: (index: number) => posInSetOfItem[index],
+    },
   };
 }

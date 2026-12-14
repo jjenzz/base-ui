@@ -6,26 +6,22 @@ import type { Range, VirtualItem } from '@tanstack/react-virtual';
 
 interface Album {
   title: string;
-  size: number;
 }
 
 interface Track {
   id: number;
   title: string;
-  /** The track's position in its album. */
-  position: number;
   album: Album;
 }
 
 const albums: Album[] = Array.from({ length: 100 }, (_, albumIndex) => ({
   title: `Album ${String(albumIndex + 1).padStart(3, '0')}`,
-  size: 30,
 }));
 
 const tracks: Track[] = albums.flatMap((album, albumIndex) =>
-  Array.from({ length: album.size }, (_, trackIndex) => {
-    const id = albumIndex * album.size + trackIndex + 1;
-    return { id, title: `Track ${String(id).padStart(4, '0')}`, position: trackIndex + 1, album };
+  Array.from({ length: 30 }, (_, trackIndex) => {
+    const id = albumIndex * 30 + trackIndex + 1;
+    return { id, title: `Track ${String(id).padStart(4, '0')}`, album };
   }),
 );
 
@@ -119,8 +115,6 @@ export default function ExampleListboxVirtualizedGroups() {
                     <Listbox.Item
                       key={virtualRow.key}
                       value={row.id}
-                      aria-setsize={row.album.size}
-                      aria-posinset={row.position}
                       className="absolute top-0 left-0 grid h-8 w-full cursor-default grid-cols-[1rem_1fr] items-center gap-3 px-3.5 text-sm outline-0 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white data-highlighted:bg-neutral-100 dark:data-highlighted:bg-neutral-800 data-disabled:text-neutral-500 dark:data-disabled:text-neutral-400"
                       style={style}
                     >

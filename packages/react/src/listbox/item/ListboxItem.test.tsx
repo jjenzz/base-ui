@@ -173,6 +173,74 @@ describe('<Listbox.Item />', () => {
     });
   });
 
+  describe('position in its set', () => {
+    const tracks = [
+      { id: 't1', title: 'One', album: 'A' },
+      { id: 't2', title: 'Two', album: 'B' },
+      { id: 't3', title: 'Three', album: 'A' },
+      { id: 't4', title: 'Four', album: 'B' },
+      { id: 't5', title: 'Five', album: 'B' },
+    ];
+    const itemOptions = {
+      getValue: (track: (typeof tracks)[number]) => track.id,
+      getLabel: (track: (typeof tracks)[number]) => track.title,
+    };
+
+    it('counts every item, rendered or not, with a collection', async () => {
+      await render(
+        <Listbox.Root items={Listbox.createItems(tracks, itemOptions)}>
+          <Listbox.List>
+            <Listbox.Item value="t4">Four</Listbox.Item>
+          </Listbox.List>
+        </Listbox.Root>,
+      );
+
+      const option = screen.getByRole('option', { name: 'Four' });
+      expect(option).toHaveAttribute('aria-setsize', '5');
+      expect(option).toHaveAttribute('aria-posinset', '4');
+    });
+
+    it('counts the items of its group with a grouped collection', async () => {
+      // Album B's items aren't next to each other in the data, so its position comes from the
+      // grouped order: Two, Four, Five.
+      const items = Listbox.createItems(tracks, itemOptions).groupBy((track) => track.album);
+      await render(
+        <Listbox.Root items={items}>
+          <Listbox.List>
+            <Listbox.Group>
+              <Listbox.Item value="t3">Three</Listbox.Item>
+            </Listbox.Group>
+            <Listbox.Group>
+              <Listbox.Item value="t4">Four</Listbox.Item>
+            </Listbox.Group>
+          </Listbox.List>
+        </Listbox.Root>,
+      );
+
+      const three = screen.getByRole('option', { name: 'Three' });
+      const four = screen.getByRole('option', { name: 'Four' });
+      expect(three).toHaveAttribute('aria-setsize', '2');
+      expect(three).toHaveAttribute('aria-posinset', '2');
+      expect(four).toHaveAttribute('aria-setsize', '3');
+      expect(four).toHaveAttribute('aria-posinset', '2');
+    });
+
+    it('leaves the count to the rendered items without a collection', async () => {
+      await render(
+        <Listbox.Root>
+          <Listbox.List>
+            <Listbox.Item value="a">a</Listbox.Item>
+            <Listbox.Item value="b">b</Listbox.Item>
+          </Listbox.List>
+        </Listbox.Root>,
+      );
+
+      const option = screen.getByRole('option', { name: 'b' });
+      expect(option).not.toHaveAttribute('aria-setsize');
+      expect(option).not.toHaveAttribute('aria-posinset');
+    });
+  });
+
   describe('prop: disabled', () => {
     it('allows the default action of a control portaled from a disabled option', async () => {
       const { user } = await render(
