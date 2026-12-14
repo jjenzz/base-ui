@@ -151,8 +151,9 @@ const groupedFruits = Listbox.createItems([{ id: 'a', name: 'Apple', kind: { lab
   return fruit.kind;
 });
 <Listbox.Root items={groupedFruits} defaultValue="a" />;
-groupedFruits.mapGroups((group, groupItems, index) => {
+groupedFruits.mapGroups((group, groupItems, key, index) => {
   expectType<{ label: string }, typeof group>(group);
+  expectType<{ label: string }, typeof key>(key);
   expectType<readonly { id: string; name: string; kind: { label: string } }[], typeof groupItems>(
     groupItems,
   );
@@ -160,7 +161,8 @@ groupedFruits.mapGroups((group, groupItems, index) => {
   return group.label;
 });
 
-// A second function receives the key and the group's items, and `mapGroups` passes what it returned.
+// A second function receives the key and the group's items, and `mapGroups` passes what it returned
+// with the key.
 const shapedFruits = Listbox.createItems([{ id: 'a', name: 'Apple', kindId: 1 }], {
   getValue: (fruit) => fruit.id,
   getLabel: (fruit) => fruit.name,
@@ -174,8 +176,10 @@ const shapedFruits = Listbox.createItems([{ id: 'a', name: 'Apple', kindId: 1 }]
     return { id: kindId, size: kindFruits.length };
   },
 );
-shapedFruits.mapGroups((group) => {
+shapedFruits.mapGroups((group, groupItems, key, index) => {
   expectType<{ id: number; size: number }, typeof group>(group);
+  expectType<number, typeof key>(key);
+  expectType<number, typeof index>(index);
   return group.id;
 });
 

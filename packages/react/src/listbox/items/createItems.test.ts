@@ -105,14 +105,14 @@ describe('Listbox.createItems', () => {
       });
     }
 
-    it('passes each group, its items and its position to `mapGroups`, in order', () => {
+    it('passes each group, its items, its key and its position to `mapGroups`, in order', () => {
       const items = createTracks(tracks).groupBy((track) => track.album);
 
       expect(
-        items.mapGroups((album, albumTracks, index) => ({ album, albumTracks, index })),
+        items.mapGroups((album, albumTracks, key, index) => ({ album, albumTracks, key, index })),
       ).toEqual([
-        { album: 'First', albumTracks: [tracks[0], tracks[1]], index: 0 },
-        { album: 'Second', albumTracks: [tracks[2]], index: 1 },
+        { album: 'First', albumTracks: [tracks[0], tracks[1]], key: 'First', index: 0 },
+        { album: 'Second', albumTracks: [tracks[2]], key: 'Second', index: 1 },
       ]);
     });
 
@@ -172,6 +172,18 @@ describe('Listbox.createItems', () => {
       expect(items.mapGroups((album, albumTracks) => [album, albumTracks])).toEqual([
         [{ title: 'Second', size: 1 }, [tracks[2]]],
         [{ title: 'First', size: 2 }, [tracks[0], tracks[1]]],
+      ]);
+    });
+
+    it('passes what the first function returned as the key of a group the second one created', () => {
+      const items = createTracks(scattered).groupBy(
+        (track) => track.album,
+        (album) => ({ title: album }),
+      );
+
+      expect(items.mapGroups((album, albumTracks, key, index) => [key, index])).toEqual([
+        ['Second', 0],
+        ['First', 1],
       ]);
     });
 

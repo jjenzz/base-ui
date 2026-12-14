@@ -143,7 +143,9 @@ export default function ListboxDataShapesExperiment() {
         />
         <Example label="Flat rows" settings={settings} items={rowCollection}>
           <Listbox.List className={listboxClasses.List}>
-            {rowCollection.mapGroups((album, tracks) => renderGroup(album.id, album.title, tracks))}
+            {rowCollection.mapGroups((album, tracks, albumId) =>
+              renderGroup(albumId, album.title, tracks),
+            )}
           </Listbox.List>
         </Example>
 
