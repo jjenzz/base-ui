@@ -3,10 +3,10 @@ import { ListboxPreview as Listbox } from '@base-ui/react/listbox';
 import { fireEvent, screen } from '@mui/internal-test-utils';
 import { createRenderer, describeConformance } from '#test-utils';
 
-describe('<Listbox.ItemIndicator />', () => {
+describe('<Listbox.CheckboxIndicator />', () => {
   const { render } = createRenderer();
 
-  describeConformance(<Listbox.ItemIndicator keepMounted />, () => ({
+  describeConformance(<Listbox.CheckboxIndicator keepMounted />, () => ({
     refInstanceof: window.HTMLSpanElement,
     render(node) {
       return render(
@@ -25,11 +25,11 @@ describe('<Listbox.ItemIndicator />', () => {
         <Listbox.List>
           <Listbox.Item value="a">
             a
-            <Listbox.ItemIndicator keepMounted={props.keepMounted} data-testid="indicator-a" />
+            <Listbox.CheckboxIndicator keepMounted={props.keepMounted} data-testid="indicator-a" />
           </Listbox.Item>
           <Listbox.Item value="b">
             b
-            <Listbox.ItemIndicator keepMounted={props.keepMounted} data-testid="indicator-b" />
+            <Listbox.CheckboxIndicator keepMounted={props.keepMounted} data-testid="indicator-b" />
           </Listbox.Item>
         </Listbox.List>
       </Listbox.Root>

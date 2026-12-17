@@ -24,9 +24,11 @@ export default function ExampleListbox() {
         <Listbox.List className={styles.List}>
           {songs.map((song) => (
             <Listbox.Item key={song.value} value={song.value} className={styles.Item}>
-              <Listbox.ItemIndicator className={styles.ItemIndicator}>
-                <CheckIcon />
-              </Listbox.ItemIndicator>
+              <Listbox.Checkbox>
+                <Listbox.CheckboxIndicator>
+                  <CheckIcon />
+                </Listbox.CheckboxIndicator>
+              </Listbox.Checkbox>
               <span className={styles.ItemText}>{song.title}</span>
             </Listbox.Item>
           ))}

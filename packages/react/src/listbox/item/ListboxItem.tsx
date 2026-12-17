@@ -15,7 +15,7 @@ import { useRenderElement } from '../../internals/useRenderElement';
 import { useButton } from '../../internals/use-button';
 import { useCompositeListItem } from '../../internals/composite/list/useCompositeListItem';
 import { isStationaryWebKitPointer } from '../../utils/popups/event';
-import { isEventFromCurrentTarget } from '../../utils/popups/element';
+import { isEventFromCurrentTarget, isEventTargetWithin } from '../../utils/popups/element';
 import { isMacToggleKey } from '../utils/listKeyCommand';
 import { useListboxRootContext } from '../root/ListboxRootContext';
 import { ListboxItemContext } from './ListboxItemContext';
@@ -68,6 +68,7 @@ export const ListboxItem = React.memo(
     const disabled = rootDisabled || ownDisabled;
 
     const itemRef = React.useRef<HTMLDivElement | null>(null);
+    const checkboxRef = React.useRef<HTMLElement | null>(null);
     useIsoLayoutEffect(() => {
       const affectsTabStop =
         !Object.is(metadata.value, itemValue) || metadata.disabled !== ownDisabled;
@@ -232,7 +233,11 @@ export const ListboxItem = React.memo(
           index,
           {
             shiftKey: event.shiftKey,
-            ctrlKey: event.ctrlKey || event.metaKey,
+            // A click on the checkbox toggles the item, as Ctrl/Cmd+click does.
+            ctrlKey:
+              event.ctrlKey ||
+              event.metaKey ||
+              isEventTargetWithin(event.nativeEvent, checkboxRef.current),
           },
           event.nativeEvent,
         );
@@ -258,7 +263,11 @@ export const ListboxItem = React.memo(
       ],
     });
 
-    return <ListboxItemContext.Provider value={selected}>{element}</ListboxItemContext.Provider>;
+    const contextValue = React.useMemo(() => ({ selected, checkboxRef }), [selected]);
+
+    return (
+      <ListboxItemContext.Provider value={contextValue}>{element}</ListboxItemContext.Provider>
+    );
   }),
 );
 

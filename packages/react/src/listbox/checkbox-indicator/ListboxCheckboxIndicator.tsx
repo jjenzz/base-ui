@@ -11,11 +11,11 @@ import { useListboxItemContext } from '../item/ListboxItemContext';
  *
  * Documentation: [Base UI Listbox](https://base-ui.com/react/components/listbox)
  */
-export const ListboxItemIndicator = React.forwardRef(function ListboxItemIndicator(
-  componentProps: ListboxItemIndicator.Props,
+export const ListboxCheckboxIndicator = React.forwardRef(function ListboxCheckboxIndicator(
+  componentProps: ListboxCheckboxIndicator.Props,
   forwardedRef: React.ForwardedRef<HTMLSpanElement>,
 ) {
-  const selected = useListboxItemContext();
+  const { selected } = useListboxItemContext();
 
   const shouldRender = componentProps.keepMounted || selected;
   if (!shouldRender) {
@@ -25,7 +25,7 @@ export const ListboxItemIndicator = React.forwardRef(function ListboxItemIndicat
   return <ItemIndicator {...componentProps} selected={selected} ref={forwardedRef} />;
 });
 
-export interface ListboxItemIndicatorState {
+export interface ListboxCheckboxIndicatorState {
   /**
    * Whether the item is selected.
    */
@@ -36,9 +36,9 @@ export interface ListboxItemIndicatorState {
   transitionStatus: TransitionStatus;
 }
 
-export interface ListboxItemIndicatorProps extends BaseUIComponentProps<
+export interface ListboxCheckboxIndicatorProps extends BaseUIComponentProps<
   'span',
-  ListboxItemIndicatorState
+  ListboxCheckboxIndicatorState
 > {
   children?: React.ReactNode;
   /**
@@ -48,7 +48,7 @@ export interface ListboxItemIndicatorProps extends BaseUIComponentProps<
   keepMounted?: boolean | undefined;
 }
 
-export namespace ListboxItemIndicator {
-  export type State = ListboxItemIndicatorState;
-  export type Props = ListboxItemIndicatorProps;
+export namespace ListboxCheckboxIndicator {
+  export type State = ListboxCheckboxIndicatorState;
+  export type Props = ListboxCheckboxIndicatorProps;
 }

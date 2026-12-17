@@ -245,11 +245,11 @@ function LabelFilter() {
               label={label.name}
               className={`${classes.Item} ${classes.CheckItem}`}
             >
-              <span className={classes.Checkbox}>
-                <Listbox.ItemIndicator>
+              <Listbox.Checkbox className={classes.Checkbox}>
+                <Listbox.CheckboxIndicator>
                   <CheckIcon />
-                </Listbox.ItemIndicator>
-              </span>
+                </Listbox.CheckboxIndicator>
+              </Listbox.Checkbox>
               <span>{label.name}</span>
               <span className={classes.Count}>{label.count}</span>
             </Listbox.Item>

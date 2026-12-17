@@ -16,6 +16,7 @@ const songs = [
 
 export default function ExampleListboxOptInSelection() {
   const [value, setValue] = React.useState<string[]>(['billie-jean']);
+  const coarsePointer = useCoarsePointer();
 
   return (
     <Listbox.Root multiple="opt-in" activateOnFocus value={value} onValueChange={setValue}>
@@ -29,11 +30,51 @@ export default function ExampleListboxOptInSelection() {
         <Listbox.List className={styles.List}>
           {songs.map(({ title, value: songValue }) => (
             <Listbox.Item key={songValue} value={songValue} className={styles.Item}>
+              {coarsePointer && (
+                <Listbox.Checkbox className={styles.Checkbox}>
+                  <Listbox.CheckboxIndicator>
+                    <CheckIcon />
+                  </Listbox.CheckboxIndicator>
+                </Listbox.Checkbox>
+              )}
               {title}
             </Listbox.Item>
           ))}
         </Listbox.List>
       </div>
     </Listbox.Root>
+  );
+}
+
+// Touch screens have no Ctrl or Cmd key, so they get a checkbox to add items to the selection.
+const coarsePointerQuery = '(pointer: coarse)';
+
+function subscribeToCoarsePointer(onChange: () => void) {
+  const mediaQuery = window.matchMedia(coarsePointerQuery);
+  mediaQuery.addEventListener('change', onChange);
+  return () => mediaQuery.removeEventListener('change', onChange);
+}
+
+function useCoarsePointer() {
+  return React.useSyncExternalStore(
+    subscribeToCoarsePointer,
+    () => window.matchMedia(coarsePointerQuery).matches,
+    () => false,
+  );
+}
+
+function CheckIcon(props: React.ComponentProps<'svg'>) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      {...props}
+      style={{ display: 'block', ...props.style }}
+    >
+      <path d="m2.5 8.5 4 4 7-9" />
+    </svg>
   );
 }

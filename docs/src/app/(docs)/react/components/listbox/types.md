@@ -227,22 +227,55 @@ Re-export of [Label](#label) props.
 type ListboxPreviewLabelState = {};
 ```
 
-### ItemIndicator
+### Checkbox
+
+A checkbox that toggles the listbox item when clicked, without clearing other selected items.
+Renders a `<span>` element.
+
+**Checkbox Props:**
+
+| Prop      | Type                                                                                                  | Default | Description                                                                                                                                                                                   |
+| :-------- | :---------------------------------------------------------------------------------------------------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| children  | `React.ReactNode`                                                                                     | -       | -                                                                                                                                                                                             |
+| className | `string \| ((state: ListboxPreview.Checkbox.State) => string \| undefined)`                           | -       | CSS class applied to the element, or a function that&#xA;returns a class based on the component's state.                                                                                      |
+| style     | `React.CSSProperties \| ((state: ListboxPreview.Checkbox.State) => React.CSSProperties \| undefined)` | -       | Style applied to the element, or a function that&#xA;returns a style object based on the component's state.                                                                                   |
+| render    | `ReactElement \| ((props: HTMLProps, state: ListboxPreview.Checkbox.State) => ReactElement)`          | -       | Allows you to replace the component's HTML element&#xA;with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render. |
+
+**Checkbox Data Attributes:**
+
+| Attribute     | Type | Description                                |
+| :------------ | :--- | :----------------------------------------- |
+| data-selected | -    | Present when the listbox item is selected. |
+
+### Checkbox.Props
+
+Re-export of [Checkbox](#checkbox) props.
+
+### Checkbox.State
+
+```typescript
+type ListboxPreviewCheckboxState = {
+  /** Whether the item is selected. */
+  selected: boolean;
+};
+```
+
+### CheckboxIndicator
 
 Indicates whether the listbox item is selected.
 Renders a `<span>` element.
 
-**ItemIndicator Props:**
+**CheckboxIndicator Props:**
 
-| Prop        | Type                                                                                                       | Default | Description                                                                                                                                                                                   |
-| :---------- | :--------------------------------------------------------------------------------------------------------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| children    | `React.ReactNode`                                                                                          | -       | -                                                                                                                                                                                             |
-| className   | `string \| ((state: ListboxPreview.ItemIndicator.State) => string \| undefined)`                           | -       | CSS class applied to the element, or a function that&#xA;returns a class based on the component's state.                                                                                      |
-| style       | `React.CSSProperties \| ((state: ListboxPreview.ItemIndicator.State) => React.CSSProperties \| undefined)` | -       | Style applied to the element, or a function that&#xA;returns a style object based on the component's state.                                                                                   |
-| keepMounted | `boolean`                                                                                                  | `false` | Whether to keep the HTML element in the DOM when the item is not selected.                                                                                                                    |
-| render      | `ReactElement \| ((props: HTMLProps, state: ListboxPreview.ItemIndicator.State) => ReactElement)`          | -       | Allows you to replace the component's HTML element&#xA;with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render. |
+| Prop        | Type                                                                                                           | Default | Description                                                                                                                                                                                   |
+| :---------- | :------------------------------------------------------------------------------------------------------------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| children    | `React.ReactNode`                                                                                              | -       | -                                                                                                                                                                                             |
+| className   | `string \| ((state: ListboxPreview.CheckboxIndicator.State) => string \| undefined)`                           | -       | CSS class applied to the element, or a function that&#xA;returns a class based on the component's state.                                                                                      |
+| style       | `React.CSSProperties \| ((state: ListboxPreview.CheckboxIndicator.State) => React.CSSProperties \| undefined)` | -       | Style applied to the element, or a function that&#xA;returns a style object based on the component's state.                                                                                   |
+| keepMounted | `boolean`                                                                                                      | `false` | Whether to keep the HTML element in the DOM when the item is not selected.                                                                                                                    |
+| render      | `ReactElement \| ((props: HTMLProps, state: ListboxPreview.CheckboxIndicator.State) => ReactElement)`          | -       | Allows you to replace the component's HTML element&#xA;with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render. |
 
-**ItemIndicator Data Attributes:**
+**CheckboxIndicator Data Attributes:**
 
 | Attribute           | Type | Description                                     |
 | :------------------ | :--- | :---------------------------------------------- |
@@ -250,14 +283,14 @@ Renders a `<span>` element.
 | data-starting-style | -    | Present when the indicator begins animating in. |
 | data-ending-style   | -    | Present when the indicator is animating out.    |
 
-### ItemIndicator.Props
+### CheckboxIndicator.Props
 
-Re-export of [ItemIndicator](#itemindicator) props.
+Re-export of [CheckboxIndicator](#checkboxindicator) props.
 
-### ItemIndicator.State
+### CheckboxIndicator.State
 
 ```typescript
-type ListboxPreviewItemIndicatorState = {
+type ListboxPreviewCheckboxIndicatorState = {
   /** Whether the item is selected. */
   selected: boolean;
   /** The transition status of the component. */
@@ -266,6 +299,32 @@ type ListboxPreviewItemIndicatorState = {
 ```
 
 ## Additional Types
+
+### ListboxPreviewCheckboxDataAttributes
+
+Data attributes of [Checkbox](#checkbox).
+
+```typescript
+declare namespace ListboxPreviewCheckboxDataAttributes {
+  /** Present when the listbox item is selected. */
+  const selected: 'data-selected';
+}
+```
+
+### ListboxPreviewCheckboxIndicatorDataAttributes
+
+Data attributes of [CheckboxIndicator](#checkboxindicator).
+
+```typescript
+declare namespace ListboxPreviewCheckboxIndicatorDataAttributes {
+  /** Present when the listbox item is selected. */
+  const selected: 'data-selected';
+  /** Present when the indicator begins animating in. */
+  const startingStyle: 'data-starting-style';
+  /** Present when the indicator is animating out. */
+  const endingStyle: 'data-ending-style';
+}
+```
 
 ### ListboxPreviewItemDataAttributes
 
@@ -279,21 +338,6 @@ declare namespace ListboxPreviewItemDataAttributes {
   const highlighted: 'data-highlighted';
   /** Present when the listbox item is disabled. */
   const disabled: 'data-disabled';
-}
-```
-
-### ListboxPreviewItemIndicatorDataAttributes
-
-Data attributes of [ItemIndicator](#itemindicator).
-
-```typescript
-declare namespace ListboxPreviewItemIndicatorDataAttributes {
-  /** Present when the listbox item is selected. */
-  const selected: 'data-selected';
-  /** Present when the indicator begins animating in. */
-  const startingStyle: 'data-starting-style';
-  /** Present when the indicator is animating out. */
-  const endingStyle: 'data-ending-style';
 }
 ```
 
@@ -319,10 +363,11 @@ declare namespace ListboxPreviewListDataAttributes {
 - `ListboxPreview.Label`: `ListboxPreview.Label`, `ListboxPreview.Label.State`, `ListboxPreview.Label.Props`
 - `ListboxPreview.List`: `ListboxPreview.List`, `ListboxPreview.List.Props`, `ListboxPreview.List.State`
 - `ListboxPreview.Item`: `ListboxPreview.Item`, `ListboxPreview.Item.State`, `ListboxPreview.Item.Props`
-- `ListboxPreview.ItemIndicator`: `ListboxPreview.ItemIndicator`, `ListboxPreview.ItemIndicator.State`, `ListboxPreview.ItemIndicator.Props`
+- `ListboxPreview.Checkbox`: `ListboxPreview.Checkbox`, `ListboxPreview.Checkbox.State`, `ListboxPreview.Checkbox.Props`
+- `ListboxPreview.CheckboxIndicator`: `ListboxPreview.CheckboxIndicator`, `ListboxPreview.CheckboxIndicator.State`, `ListboxPreview.CheckboxIndicator.Props`
 - `ListboxPreview.Group`: `ListboxPreview.Group`, `ListboxPreview.Group.State`, `ListboxPreview.Group.Props`
 - `ListboxPreview.GroupLabel`: `ListboxPreview.GroupLabel`, `ListboxPreview.GroupLabel.State`, `ListboxPreview.GroupLabel.Props`
-- `Default`: `ListboxPreviewRootProps`, `ListboxPreviewRootState`, `ListboxPreviewRootChangeEventReason`, `ListboxPreviewRootChangeEventDetails`, `ListboxPreviewRootHighlightEventReason`, `ListboxPreviewRootHighlightEventDetails`, `ListboxPreviewLabelProps`, `ListboxPreviewLabelState`, `ListboxPreviewListProps`, `ListboxPreviewListState`, `ListboxPreviewItemProps`, `ListboxPreviewItemState`, `ListboxPreviewItemIndicatorProps`, `ListboxPreviewItemIndicatorState`, `ListboxPreviewGroupProps`, `ListboxPreviewGroupState`, `ListboxPreviewGroupLabelProps`, `ListboxPreviewGroupLabelState`, `ListboxPreviewListDataAttributes`, `ListboxPreviewItemDataAttributes`, `ListboxPreviewItemIndicatorDataAttributes`
+- `Default`: `ListboxPreviewRootProps`, `ListboxPreviewRootState`, `ListboxPreviewRootChangeEventReason`, `ListboxPreviewRootChangeEventDetails`, `ListboxPreviewRootHighlightEventReason`, `ListboxPreviewRootHighlightEventDetails`, `ListboxPreviewLabelProps`, `ListboxPreviewLabelState`, `ListboxPreviewListProps`, `ListboxPreviewListState`, `ListboxPreviewItemProps`, `ListboxPreviewItemState`, `ListboxPreviewCheckboxProps`, `ListboxPreviewCheckboxState`, `ListboxPreviewCheckboxIndicatorProps`, `ListboxPreviewCheckboxIndicatorState`, `ListboxPreviewGroupProps`, `ListboxPreviewGroupState`, `ListboxPreviewGroupLabelProps`, `ListboxPreviewGroupLabelState`, `ListboxPreviewListDataAttributes`, `ListboxPreviewItemDataAttributes`, `ListboxPreviewCheckboxDataAttributes`, `ListboxPreviewCheckboxIndicatorDataAttributes`
 
 ## Canonical Types
 
@@ -340,8 +385,10 @@ Maps `Canonical`: `Alias` — Use Canonical when its namespace is already import
 - `ListboxPreview.List.State`: `ListboxPreviewListState`
 - `ListboxPreview.Item.State`: `ListboxPreviewItemState`
 - `ListboxPreview.Item.Props`: `ListboxPreviewItemProps`
-- `ListboxPreview.ItemIndicator.State`: `ListboxPreviewItemIndicatorState`
-- `ListboxPreview.ItemIndicator.Props`: `ListboxPreviewItemIndicatorProps`
+- `ListboxPreview.Checkbox.State`: `ListboxPreviewCheckboxState`
+- `ListboxPreview.Checkbox.Props`: `ListboxPreviewCheckboxProps`
+- `ListboxPreview.CheckboxIndicator.State`: `ListboxPreviewCheckboxIndicatorState`
+- `ListboxPreview.CheckboxIndicator.Props`: `ListboxPreviewCheckboxIndicatorProps`
 - `ListboxPreview.Group.State`: `ListboxPreviewGroupState`
 - `ListboxPreview.Group.Props`: `ListboxPreviewGroupProps`
 - `ListboxPreview.GroupLabel.State`: `ListboxPreviewGroupLabelState`

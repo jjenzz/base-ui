@@ -27,9 +27,11 @@ export default function ExampleListbox() {
               value={song.value}
               className="grid cursor-default grid-cols-[1rem_1fr] items-center gap-3 px-3.5 py-1.5 text-sm outline-0 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white data-highlighted:bg-neutral-100 dark:data-highlighted:bg-neutral-800 data-disabled:text-neutral-500 dark:data-disabled:text-neutral-400"
             >
-              <Listbox.ItemIndicator className="col-start-1">
-                <CheckIcon />
-              </Listbox.ItemIndicator>
+              <Listbox.Checkbox>
+                <Listbox.CheckboxIndicator>
+                  <CheckIcon />
+                </Listbox.CheckboxIndicator>
+              </Listbox.Checkbox>
               <span className="col-start-2">{song.title}</span>
             </Listbox.Item>
           ))}

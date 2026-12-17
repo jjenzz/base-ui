@@ -32,7 +32,9 @@ import { ListboxPreview as Listbox } from '@base-ui/react/listbox';
   <Listbox.Label />
   <Listbox.List>
     <Listbox.Item>
-      <Listbox.ItemIndicator />
+      <Listbox.Checkbox>
+        <Listbox.CheckboxIndicator />
+      </Listbox.Checkbox>
     </Listbox.Item>
     <Listbox.Group>
       <Listbox.GroupLabel />
@@ -93,6 +95,8 @@ To resize the range, <kbd>Shift</kbd>+click a different item. The starting item 
 Items that leave the range are deselected, even if they were selected before you started.
 Other selections, including filtered-out items, stay unchanged.
 
+Style `<Listbox.Checkbox>` to show each item's selection as a checkbox. `<Listbox.CheckboxIndicator>` inside it renders only while the item is selected.
+
 import { DemoListboxMultiSelection } from './demos/multi-selection';
 
 <DemoListboxMultiSelection />
@@ -106,6 +110,9 @@ Use `multiple="opt-in"` when clicking or tapping an item should replace the sele
 - Hovering an item while the listbox has focus moves focus without changing the selection. The next arrow key moves from the hovered item.
 
 Use `multiple={true}` to let users select multiple items by tapping them without a modifier key.
+
+Clicking or tapping a `<Listbox.Checkbox>` adds or removes its item, like <kbd>Ctrl</kbd>+click.
+Touch screens have no modifier keys, so this example renders a checkbox in each item only on devices with a coarse pointer.
 
 This example also sets `activateOnFocus` so [keyboard navigation](#keyboard-interactions) replaces the selection, as in a file manager.
 
@@ -178,9 +185,13 @@ import { TypesListbox } from './types';
 
 <TypesListbox.Item />
 
-### ItemIndicator
+### Checkbox
 
-<TypesListbox.ItemIndicator />
+<TypesListbox.Checkbox />
+
+### CheckboxIndicator
+
+<TypesListbox.CheckboxIndicator />
 
 ### Group
 

@@ -15,6 +15,7 @@ const songs = [
 
 export default function ExampleListboxOptInSelection() {
   const [value, setValue] = React.useState<string[]>(['billie-jean']);
+  const coarsePointer = useCoarsePointer();
 
   return (
     <Listbox.Root multiple="opt-in" activateOnFocus value={value} onValueChange={setValue}>
@@ -30,13 +31,53 @@ export default function ExampleListboxOptInSelection() {
             <Listbox.Item
               key={songValue}
               value={songValue}
-              className="block cursor-default px-3.5 py-1.5 text-sm outline-0 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white data-selected:focus-visible:outline-2 data-selected:focus-visible:-outline-offset-4 data-selected:focus-visible:outline-current data-highlighted:not-data-selected:bg-neutral-100 dark:data-highlighted:not-data-selected:bg-neutral-800 data-selected:bg-neutral-950 data-selected:text-white dark:data-selected:bg-white dark:data-selected:text-neutral-950 data-selected:focus:[&:not(:focus-visible,:hover)]:outline-1 data-selected:focus:[&:not(:focus-visible,:hover)]:-outline-offset-3 data-disabled:text-neutral-500 dark:data-disabled:text-neutral-400"
+              className="flex cursor-default items-center gap-3 px-3.5 py-1.5 text-sm outline-0 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white data-selected:focus-visible:outline-2 data-selected:focus-visible:-outline-offset-4 data-selected:focus-visible:outline-current data-highlighted:not-data-selected:bg-neutral-100 dark:data-highlighted:not-data-selected:bg-neutral-800 data-selected:bg-neutral-950 data-selected:text-white dark:data-selected:bg-white dark:data-selected:text-neutral-950 data-selected:focus:[&:not(:focus-visible,:hover)]:outline-1 data-selected:focus:[&:not(:focus-visible,:hover)]:-outline-offset-3 data-disabled:text-neutral-500 dark:data-disabled:text-neutral-400"
             >
+              {coarsePointer && (
+                <Listbox.Checkbox className="flex size-4 shrink-0 items-center justify-center border border-current">
+                  <Listbox.CheckboxIndicator>
+                    <CheckIcon />
+                  </Listbox.CheckboxIndicator>
+                </Listbox.Checkbox>
+              )}
               {title}
             </Listbox.Item>
           ))}
         </Listbox.List>
       </div>
     </Listbox.Root>
+  );
+}
+
+// Touch screens have no Ctrl or Cmd key, so they get a checkbox to add items to the selection.
+const coarsePointerQuery = '(pointer: coarse)';
+
+function subscribeToCoarsePointer(onChange: () => void) {
+  const mediaQuery = window.matchMedia(coarsePointerQuery);
+  mediaQuery.addEventListener('change', onChange);
+  return () => mediaQuery.removeEventListener('change', onChange);
+}
+
+function useCoarsePointer() {
+  return React.useSyncExternalStore(
+    subscribeToCoarsePointer,
+    () => window.matchMedia(coarsePointerQuery).matches,
+    () => false,
+  );
+}
+
+function CheckIcon(props: React.ComponentProps<'svg'>) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      {...props}
+      style={{ display: 'block', ...props.style }}
+    >
+      <path d="m2.5 8.5 4 4 7-9" />
+    </svg>
   );
 }

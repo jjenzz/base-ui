@@ -14,9 +14,11 @@ export function TrackItem(props: TrackItemProps) {
   const { track, className, ...itemProps } = props;
   return (
     <Listbox.Item value={track.id} className={clsx(listboxClasses.Item, className)} {...itemProps}>
-      <Listbox.ItemIndicator className={listboxClasses.ItemIndicator}>
-        <CheckIcon />
-      </Listbox.ItemIndicator>
+      <Listbox.Checkbox className={listboxClasses.Checkbox}>
+        <Listbox.CheckboxIndicator>
+          <CheckIcon />
+        </Listbox.CheckboxIndicator>
+      </Listbox.Checkbox>
       <span className={listboxClasses.ItemText}>{track.title}</span>
     </Listbox.Item>
   );

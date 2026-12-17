@@ -45,9 +45,11 @@ export default function ExampleListboxGrouped() {
               <Listbox.GroupLabel className={styles.GroupLabel}>{team.name}</Listbox.GroupLabel>
               {team.members.map((member) => (
                 <Listbox.Item key={member.id} value={member.id} className={styles.Item}>
-                  <Listbox.ItemIndicator className={styles.ItemIndicator}>
-                    <CheckIcon />
-                  </Listbox.ItemIndicator>
+                  <Listbox.Checkbox>
+                    <Listbox.CheckboxIndicator>
+                      <CheckIcon />
+                    </Listbox.CheckboxIndicator>
+                  </Listbox.Checkbox>
                   <span className={styles.ItemText}>{member.fullName}</span>
                 </Listbox.Item>
               ))}

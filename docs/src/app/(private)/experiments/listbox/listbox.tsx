@@ -111,9 +111,11 @@ function ControlledListbox({ settings }: { settings: Settings }) {
         disabled={member.disabled}
         className={classes.Item}
       >
-        <Listbox.ItemIndicator className={classes.ItemIndicator}>
-          <CheckIcon />
-        </Listbox.ItemIndicator>
+        <Listbox.Checkbox className={classes.Checkbox}>
+          <Listbox.CheckboxIndicator>
+            <CheckIcon />
+          </Listbox.CheckboxIndicator>
+        </Listbox.Checkbox>
         <span className={classes.ItemText}>{member.fullName}</span>
       </Listbox.Item>
     );

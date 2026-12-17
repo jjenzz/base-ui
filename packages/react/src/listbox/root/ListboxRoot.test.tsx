@@ -2922,7 +2922,9 @@ describe('<Listbox.Root />', () => {
           <Listbox.List>
             <Listbox.Item value="apple">Apple</Listbox.Item>
             <Listbox.Item value="banana">
-              <Listbox.ItemIndicator>✔️</Listbox.ItemIndicator>
+              <Listbox.Checkbox>
+                <Listbox.CheckboxIndicator>✔️</Listbox.CheckboxIndicator>
+              </Listbox.Checkbox>
               Banana
             </Listbox.Item>
           </Listbox.List>

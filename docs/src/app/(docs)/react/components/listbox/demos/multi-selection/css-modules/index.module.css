@@ -111,7 +111,7 @@
     color: oklch(14.5% 0 0deg);
   }
 
-  .Item[data-selected] & {
+  &[data-selected] {
     background-color: oklch(14.5% 0 0deg);
 
     @media (prefers-color-scheme: dark) {
@@ -120,7 +120,7 @@
   }
 }
 
-.ItemIndicator {
+.CheckboxIndicator {
   display: flex;
 }
 

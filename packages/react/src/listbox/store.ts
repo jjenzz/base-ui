@@ -358,7 +358,7 @@ export class ListboxStore extends ReactStore<Readonly<State>, Context, typeof se
 
 /**
  * The text of an item as assistive technology reads it: without the content hidden from it, such
- * as a `Listbox.ItemIndicator`.
+ * as a `Listbox.Checkbox`.
  */
 function getItemText(element: HTMLElement | null | undefined): string | null {
   if (!element) {

@@ -937,7 +937,8 @@ An always-visible list for selecting one or more options.
     - Label
     - List
     - Item
-    - ItemIndicator
+    - Checkbox
+    - CheckboxIndicator
     - Group
     - GroupLabel
 - Exports:
@@ -955,10 +956,13 @@ An always-visible list for selecting one or more options.
     - Props: className, render, style
   - Listbox - Label
     - Props: className, render, style
-  - Listbox - ItemIndicator
+  - Listbox - Checkbox
+    - Props: children, className, render, style
+    - Data Attributes: data-selected
+  - Listbox - CheckboxIndicator
     - Props: children, className, keepMounted, render, style
     - Data Attributes: data-ending-style, data-selected, data-starting-style
-- Types: ListboxPreview.Group.Props, ListboxPreview.Group.State, ListboxPreview.GroupLabel.Props, ListboxPreview.GroupLabel.State, ListboxPreview.Item.Props, ListboxPreview.Item.State, ListboxPreview.ItemIndicator.Props, ListboxPreview.ItemIndicator.State, ListboxPreview.Label.Props, ListboxPreview.Label.State, ListboxPreview.List.Props, ListboxPreview.List.State, ListboxPreview.Root.ChangeEventDetails, ListboxPreview.Root.ChangeEventReason, ListboxPreview.Root.HighlightEventDetails, ListboxPreview.Root.HighlightEventReason, ListboxPreview.Root.Props, ListboxPreview.Root.State
+- Types: ListboxPreview.Checkbox.Props, ListboxPreview.Checkbox.State, ListboxPreview.CheckboxIndicator.Props, ListboxPreview.CheckboxIndicator.State, ListboxPreview.Group.Props, ListboxPreview.Group.State, ListboxPreview.GroupLabel.Props, ListboxPreview.GroupLabel.State, ListboxPreview.Item.Props, ListboxPreview.Item.State, ListboxPreview.Label.Props, ListboxPreview.Label.State, ListboxPreview.List.Props, ListboxPreview.List.State, ListboxPreview.Root.ChangeEventDetails, ListboxPreview.Root.ChangeEventReason, ListboxPreview.Root.HighlightEventDetails, ListboxPreview.Root.HighlightEventReason, ListboxPreview.Root.Props, ListboxPreview.Root.State
 
 </details>
 

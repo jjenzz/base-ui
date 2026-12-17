@@ -30,11 +30,11 @@ export default function ExampleListboxMultiSelection() {
         <Listbox.List className={styles.List}>
           {labels.map(({ label, value: itemValue }) => (
             <Listbox.Item key={itemValue} value={itemValue} className={styles.Item}>
-              <span className={styles.Checkbox}>
-                <Listbox.ItemIndicator className={styles.ItemIndicator}>
+              <Listbox.Checkbox className={styles.Checkbox}>
+                <Listbox.CheckboxIndicator className={styles.CheckboxIndicator}>
                   <CheckIcon />
-                </Listbox.ItemIndicator>
-              </span>
+                </Listbox.CheckboxIndicator>
+              </Listbox.Checkbox>
               <span className={styles.ItemText}>{label}</span>
             </Listbox.Item>
           ))}

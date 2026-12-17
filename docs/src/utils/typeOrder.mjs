@@ -178,6 +178,8 @@ export const ordering = {
     'ChipRemove',
     'ItemText',
     'ItemIndicator',
+    'Checkbox',
+    'CheckboxIndicator',
     'ScrollUpArrow',
     'ScrollDownArrow',
     'SubmenuRoot',

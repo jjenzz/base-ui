@@ -21,9 +21,13 @@ export type {
   ListboxItemState as ListboxPreviewItemState,
 } from './item/ListboxItem';
 export type {
-  ListboxItemIndicatorProps as ListboxPreviewItemIndicatorProps,
-  ListboxItemIndicatorState as ListboxPreviewItemIndicatorState,
-} from './item-indicator/ListboxItemIndicator';
+  ListboxCheckboxProps as ListboxPreviewCheckboxProps,
+  ListboxCheckboxState as ListboxPreviewCheckboxState,
+} from './checkbox/ListboxCheckbox';
+export type {
+  ListboxCheckboxIndicatorProps as ListboxPreviewCheckboxIndicatorProps,
+  ListboxCheckboxIndicatorState as ListboxPreviewCheckboxIndicatorState,
+} from './checkbox-indicator/ListboxCheckboxIndicator';
 export type {
   ListboxGroupProps as ListboxPreviewGroupProps,
   ListboxGroupState as ListboxPreviewGroupState,
@@ -34,4 +38,5 @@ export type {
 } from './group-label/ListboxGroupLabel';
 export * as ListboxPreviewListDataAttributes from './list/ListboxListDataAttributes';
 export * as ListboxPreviewItemDataAttributes from './item/ListboxItemDataAttributes';
-export * as ListboxPreviewItemIndicatorDataAttributes from './item-indicator/ListboxItemIndicatorDataAttributes';
+export * as ListboxPreviewCheckboxDataAttributes from './checkbox/ListboxCheckboxDataAttributes';
+export * as ListboxPreviewCheckboxIndicatorDataAttributes from './checkbox-indicator/ListboxCheckboxIndicatorDataAttributes';
