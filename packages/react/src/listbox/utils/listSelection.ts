@@ -1,7 +1,20 @@
 import { REASONS } from '../../internals/reasons';
-import type { ListboxStore } from '../store';
+import type { ListboxRoot } from '../root/ListboxRoot';
 import { createItemReference, resolveItemReference } from './itemReference';
-import type { ItemReference } from './itemReference';
+import type { ItemReference, ItemReferenceSource } from './itemReference';
+
+/** The collection and selection operations a gesture needs, independent of how state is held. */
+interface ListSelectionSource extends ItemReferenceSource {
+  readonly state: { multiple: boolean | 'opt-in'; value: any[] };
+  getCount(): number;
+  isItemDisabled(index: number): boolean;
+  getTabStopIndex(): number;
+  commitSelection(
+    values: any[],
+    reason: ListboxRoot.ChangeEventReason,
+    event: SelectionEvent,
+  ): ListboxRoot.ChangeEventDetails;
+}
 
 /** Which modifiers were held during a press, and whether it was a touch. */
 export interface PressModifiers {
@@ -11,9 +24,6 @@ export interface PressModifiers {
   /** Touch has no modifier keys, so opt-in multiple selection toggles on tap. */
   touch?: boolean | undefined;
 }
-
-/** What caused a selection change. */
-export type SelectionReason = typeof REASONS.itemPress | typeof REASONS.listNavigation;
 
 const selectedValueSets = new WeakMap<any[], Set<any>>();
 
@@ -38,7 +48,7 @@ type SelectionEvent = MouseEvent | KeyboardEvent;
  * Shift+press extends a range from.
  */
 export class ListSelection {
-  declare private readonly store: ListboxStore;
+  declare private readonly store: ListSelectionSource;
 
   /** The last pressed or selected item, which Shift+press extends a range from. */
   private pressAnchor: ItemReference | null = null;
@@ -46,7 +56,7 @@ export class ListSelection {
   /** The item that had focus when `pressAnchor` was last set or kept. */
   private anchorFocus: ItemReference | null = null;
 
-  constructor(store: ListboxStore) {
+  constructor(store: ListSelectionSource) {
     this.store = store;
   }
 
@@ -190,13 +200,13 @@ export class ListSelection {
 }
 
 /** The value of an item that can be selected, or `undefined` when it's disabled or missing. */
-function enabledValueAt(store: ListboxStore, index: number): any {
+function enabledValueAt(store: ListSelectionSource, index: number): any {
   const itemValue = store.getValueAt(index);
   return itemValue === undefined || store.isItemDisabled(index) ? undefined : itemValue;
 }
 
 /** The values of the items between two positions that can be selected. */
-function enabledValuesBetween(store: ListboxStore, from: number, to: number): any[] {
+function enabledValuesBetween(store: ListSelectionSource, from: number, to: number): any[] {
   const values: any[] = [];
   const end = Math.max(from, to);
   for (let i = Math.min(from, to); i <= end; i += 1) {
@@ -212,7 +222,7 @@ function enabledValuesBetween(store: ListboxStore, from: number, to: number): an
  * Replaces the selection with `values`, which are never disabled. With multiple selection, the
  * selected disabled items stay selected, since users can't deselect them.
  */
-function replaceWith(currentValue: any[], store: ListboxStore, values: any[]): any[] {
+function replaceWith(currentValue: any[], store: ListSelectionSource, values: any[]): any[] {
   if (store.state.multiple === false || currentValue.length === 0) {
     return values;
   }
@@ -229,12 +239,12 @@ function replaceWith(currentValue: any[], store: ListboxStore, values: any[]): a
 }
 
 /** Makes an item the selection. Nothing changes when it can't be selected. */
-function select(currentValue: any[], store: ListboxStore, index: number): any[] {
+function select(currentValue: any[], store: ListSelectionSource, index: number): any[] {
   const itemValue = enabledValueAt(store, index);
   return itemValue === undefined ? currentValue : replaceWith(currentValue, store, [itemValue]);
 }
 
-function toggle(currentValue: any[], store: ListboxStore, index: number): any[] {
+function toggle(currentValue: any[], store: ListSelectionSource, index: number): any[] {
   const itemValue = enabledValueAt(store, index);
   if (itemValue === undefined) {
     return currentValue;
@@ -246,7 +256,7 @@ function toggle(currentValue: any[], store: ListboxStore, index: number): any[] 
 /** Makes the range from an anchor to an item the selection. */
 function replaceWithRange(
   currentValue: any[],
-  store: ListboxStore,
+  store: ListSelectionSource,
   anchorIndex: number,
   index: number,
 ): any[] {
@@ -254,7 +264,12 @@ function replaceWithRange(
 }
 
 /** Adds the items between two positions to the selection. */
-function addRange(currentValue: any[], store: ListboxStore, from: number, to: number): any[] {
+function addRange(
+  currentValue: any[],
+  store: ListSelectionSource,
+  from: number,
+  to: number,
+): any[] {
   const nextValue = [...currentValue];
   const selectedValues = new Set(currentValue);
   for (const itemValue of enabledValuesBetween(store, from, to)) {

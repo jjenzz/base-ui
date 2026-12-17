@@ -1,11 +1,9 @@
 'use client';
 import * as React from 'react';
 
-export interface ListboxGroupContext {
-  setLabelId: React.Dispatch<React.SetStateAction<string | undefined>>;
-}
-
-export const ListboxGroupContext = React.createContext<ListboxGroupContext | undefined>(undefined);
+export const ListboxGroupContext = React.createContext<
+  React.Dispatch<React.SetStateAction<string | undefined>> | undefined
+>(undefined);
 
 export function useListboxGroupContext() {
   const context = React.useContext(ListboxGroupContext);

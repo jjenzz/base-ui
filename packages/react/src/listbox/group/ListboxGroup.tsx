@@ -18,13 +18,6 @@ export const ListboxGroup = React.forwardRef(function ListboxGroup(
 
   const [labelId, setLabelId] = React.useState<string | undefined>();
 
-  const contextValue: ListboxGroupContext = React.useMemo(
-    () => ({
-      setLabelId,
-    }),
-    [setLabelId],
-  );
-
   const element = useRenderElement('div', componentProps, {
     ref: forwardedRef,
     props: [
@@ -36,9 +29,7 @@ export const ListboxGroup = React.forwardRef(function ListboxGroup(
     ],
   });
 
-  return (
-    <ListboxGroupContext.Provider value={contextValue}>{element}</ListboxGroupContext.Provider>
-  );
+  return <ListboxGroupContext.Provider value={setLabelId}>{element}</ListboxGroupContext.Provider>;
 });
 
 export interface ListboxGroupState {}

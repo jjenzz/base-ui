@@ -1,87 +1,50 @@
 'use client';
 import * as React from 'react';
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
-import { useStableCallback } from '@base-ui/utils/useStableCallback';
-import { createGenericEventDetails } from '../../internals/createBaseUIEventDetails';
-import { getHighlightReason } from '../../utils/getHighlightReason';
-import { getHighlightedIndex } from '../store';
-import type { ListboxStore } from '../store';
-import type { ListboxRoot } from '../root/ListboxRoot';
+import { ownerDocument } from '@base-ui/utils/owner';
+import { activeElement } from '@base-ui/utils/shadowDom';
+import { useRequiredContext } from '../../internals/context';
+import { ListboxRootContext, ListboxRootDispatchContext } from '../root/ListboxRootContext';
+import type { Navigation } from '../list/useListboxNavigation';
+import type { RenderedItems } from './renderedItems';
 
-/**
- * Calls `onItemHighlighted` when the highlighted item changes.
- *
- * Subscribes to the store's highlighted item (the hovered item, or the focused item when the pointer
- * hasn't taken the highlight away), resolves its value, and derives the reason from the event
- * recorded by the store.
- */
-export function useHighlightChangeNotifier<Value>(params: {
-  store: ListboxStore;
-  onItemHighlighted:
-    | ((
-        highlightedValue: Value | undefined,
-        eventDetails: ListboxRoot.HighlightEventDetails,
-      ) => void)
-    | undefined;
-}): void {
-  const { store, onItemHighlighted } = params;
-
-  const notify = useStableCallback((index: number, value: Value | undefined) => {
-    if (!onItemHighlighted) {
-      return;
-    }
-    const event = store.context.highlightEvent;
-    onItemHighlighted(
-      value,
-      createGenericEventDetails(getHighlightReason(event), event, {
-        index,
-      }) as ListboxRoot.HighlightEventDetails,
-    );
-  });
-
-  // Nothing is highlighted at position `-1`, which has no value.
-  const lastReportedRef = React.useRef<{ index: number; value: Value | undefined }>({
+/** Report a highlight only after React has committed the items and their new positions. */
+export function useHighlightChangeNotifier(params: {
+  items: RenderedItems;
+  elementsRef: React.RefObject<Array<HTMLElement | null>>;
+  navigation: { state: Navigation; hoveredIndex: number | null; highlightedIndex: number | null };
+}) {
+  const { items, elementsRef, navigation } = params;
+  const { state, hoveredIndex, highlightedIndex } = navigation;
+  const { listRef } = useRequiredContext(ListboxRootContext);
+  const dispatch = useRequiredContext(ListboxRootDispatchContext);
+  const lastReport = React.useRef<{ index: number; value: any; state: Navigation }>({
     index: -1,
     value: undefined,
+    state,
   });
 
-  // A layout effect, so a highlight made by a layout effect outside the listbox is reported. The
-  // highlighted item is tracked without a listener too, so one added later starts from it.
   useIsoLayoutEffect(() => {
-    // `settled` is `false` while rendered items may be registering, when the highlighted position
-    // can briefly have no item.
-    function report(settled: boolean) {
-      let index = getHighlightedIndex(store.state) ?? -1;
-      const last = lastReportedRef.current;
-      // The collection can change before focus follows the item to its new index.
-      // Wait for registration to settle before reporting a new value at the same index.
-      if (!settled && index === last.index) {
-        return;
-      }
-      if (index !== -1 && !store.hasItemAt(index)) {
-        if (!settled) {
-          return;
-        }
-        // The tab stop stays on a position after its item is removed, but nothing is highlighted.
-        index = -1;
-      }
-      const value = store.getValueAt(index);
-      // The item at a position can change without the position changing, so the value is compared
-      // too.
-      if (index === last.index && Object.is(value, last.value)) {
-        return;
-      }
-      lastReportedRef.current = { index, value };
-      notify(index, value);
+    const index = highlightedIndex !== null && items.has(highlightedIndex) ? highlightedIndex : -1;
+    // A collection reorder can move the focused element before React commits its new index.
+    if (
+      index !== -1 &&
+      hoveredIndex === null &&
+      elementsRef.current[index] !== activeElement(ownerDocument(listRef.current))
+    ) {
+      return;
     }
-
-    // An item highlighted earlier in this commit, such as by a layout effect inside the listbox.
-    report(true);
-    store.context.reportHighlightedItem = () => report(true);
-    const unsubscribe = store.subscribe(() => report(false));
-    return () => {
-      unsubscribe();
-      store.context.reportHighlightedItem = undefined;
-    };
-  }, [store, notify]);
+    const value = items.valueAt(index);
+    const last = lastReport.current;
+    lastReport.current = { index, value, state };
+    if (last.index !== index || !Object.is(last.value, value)) {
+      // A change to the item at the same position wasn't caused by the last navigation event.
+      dispatch({
+        type: 'highlight',
+        index,
+        value,
+        event: last.state === state ? undefined : state.event,
+      });
+    }
+  });
 }

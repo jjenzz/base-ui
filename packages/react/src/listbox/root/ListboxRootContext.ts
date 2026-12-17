@@ -1,15 +1,27 @@
 'use client';
 import * as React from 'react';
-import type { ListboxStore } from '../store';
+import type { ListboxRoot } from './ListboxRoot';
 
-export const ListboxRootContext = React.createContext<ListboxStore | undefined>(undefined);
-
-export function useListboxRootContext() {
-  const store = React.useContext(ListboxRootContext);
-  if (store === undefined) {
-    throw new Error(
-      'Base UI: ListboxRootContext is missing. Listbox parts must be placed within <Listbox.Root>.',
-    );
-  }
-  return store;
+interface RootState {
+  id: string | undefined;
+  labelId: string | undefined;
+  listRef: React.RefObject<HTMLDivElement | null>;
+  multiple: boolean | 'opt-in';
+  value: any[];
+  disabled: boolean;
+  orientation: 'horizontal' | 'vertical';
+  highlightItemOnHover: boolean;
 }
+
+export type RootAction =
+  | { type: 'label'; id: React.SetStateAction<string | undefined> }
+  | { type: 'select'; values: any[]; details: ListboxRoot.ChangeEventDetails }
+  | { type: 'highlight'; index: number; value: any; event: Event | undefined };
+
+export const ListboxRootContext = React.createContext<RootState | undefined>(undefined);
+export const ListboxRootDispatchContext = React.createContext<
+  React.Dispatch<RootAction> | undefined
+>(undefined);
+
+ListboxRootContext.displayName = 'Listbox.Root';
+ListboxRootDispatchContext.displayName = 'Listbox.Root';

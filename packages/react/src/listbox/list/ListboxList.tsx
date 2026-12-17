@@ -2,10 +2,10 @@
 import * as React from 'react';
 import { useForcedRerendering } from '@base-ui/utils/useForcedRerendering';
 import { platform } from '@base-ui/utils/platform';
+import { useRefWithInit } from '@base-ui/utils/useRefWithInit';
 import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
-import { ownerDocument } from '@base-ui/utils/owner';
-import { activeElement, contains, getTarget } from '@base-ui/utils/shadowDom';
+import { contains } from '@base-ui/utils/shadowDom';
 import type { BaseUIComponentProps, BaseUIEvent, HTMLProps } from '../../internals/types';
 import { useRenderElement } from '../../internals/useRenderElement';
 import { makeEventPreventable } from '../../merge-props';
@@ -14,11 +14,17 @@ import { TYPEAHEAD_RESET_MS } from '../../internals/constants';
 import { CompositeList } from '../../internals/composite/list/CompositeList';
 import { isStationaryWebKitPointer } from '../../utils/popups/event';
 import { useTypeahead } from '../../utils/popups/interactions/useTypeahead';
-import { useListboxRootContext } from '../root/ListboxRootContext';
-import { getHighlightedIndex } from '../store';
 import { isEventFromCurrentTarget } from '../../utils/popups/element';
 import { resolveListKeyCommand } from '../utils/listKeyCommand';
+import { getSelectedValueSet } from '../utils/listSelection';
+import { RenderedItems } from '../utils/renderedItems';
 import type { RenderedItem } from '../utils/renderedItems';
+import { useHighlightChangeNotifier } from '../utils/useHighlightChangeNotifier';
+import { useDispatch, useRequiredContext } from '../../internals/context';
+import { ListboxRootContext } from '../root/ListboxRootContext';
+import { ItemStateContext, ItemDispatchContext } from './ListboxListContext';
+import type { ItemAction } from './ListboxListContext';
+import { useListboxNavigation } from './useListboxNavigation';
 
 const KEYS_THAT_KEEP_HOVER = new Set(['Shift', 'Control', 'Meta', 'Alt', 'AltGraph', 'Tab']);
 const KEYS_THAT_KEEP_TYPING = new Set(['Shift', 'CapsLock', 'AltGraph', 'Dead']);
@@ -35,29 +41,29 @@ export const ListboxList = React.forwardRef(function ListboxList(
 ) {
   const { className, render, style, children, ...elementProps } = componentProps;
 
-  const store = useListboxRootContext();
-
-  const id = store.useState('id');
-  const labelId = store.useState('labelId');
-  const orientation = store.useState('orientation');
-  const disabled = store.useState('disabled');
-  const multiple = store.useState('multiple');
+  const { id, labelId, orientation, disabled, multiple, listRef, highlightItemOnHover, value } =
+    useRequiredContext(ListboxRootContext);
   const direction = useDirection();
-  const { elementsRef } = store.context;
+  const elementsRef = React.useRef<Array<HTMLElement | null>>([]);
+  const items = useRefWithInit(() => new RenderedItems()).current;
+  const pointerPressed = React.useRef(false);
+  const navigation = useListboxNavigation({ items, elementsRef, pointerPressed });
+  const { focus, clearHover, highlightedIndex } = navigation;
+  const { activeIndex } = navigation.state;
   const matchedItemRef = React.useRef<HTMLElement | null>(null);
 
   // Typeahead, like Select and Menu: keys typed in quick succession build one search, which resets
   // after a pause, and typing the same letter again cycles through the items that start with it.
   const { onKeyDown: handleTypeahead, endSession } = useTypeahead({
-    getLabel: (index) => store.getLabelAt(index),
-    getCount: () => store.getCount(),
+    getLabel: (index) => items.getLabel(index, elementsRef.current[index]),
+    getCount: () => items.size,
     elementsRef,
-    getActiveIndex: () => store.state.activeIndex,
+    getActiveIndex: () => activeIndex,
     resetMs: TYPEAHEAD_RESET_MS,
     onMatch(index, event) {
       event.preventDefault();
       matchedItemRef.current = elementsRef.current[index];
-      const details = store.navigateToItem(index, event.nativeEvent);
+      const details = navigation.moveTo(index, event.nativeEvent);
       matchedItemRef.current = null;
       if (!details?.isPropagationAllowed) {
         event.stopPropagation();
@@ -68,12 +74,10 @@ export const ListboxList = React.forwardRef(function ListboxList(
   // DOM focus can remain on an item while the list is disabled. Discard only the hover.
   useIsoLayoutEffect(() => {
     if (disabled) {
-      store.clearHover();
+      clearHover();
       endSession();
     }
-  }, [disabled, store, endSession]);
-
-  const setListElement = store.useStateSetter('listElement');
+  }, [disabled, clearHover, endSession]);
 
   const state: ListboxListState = {
     disabled,
@@ -91,7 +95,7 @@ export const ListboxList = React.forwardRef(function ListboxList(
     tabIndex: disabled ? undefined : -1,
     onFocus(event) {
       if (event.target === event.currentTarget) {
-        store.focusList();
+        focus.listFocused(pointerPressed.current);
       }
       // Focus that moves to another item ends the search, even when it comes back to the match.
       if (event.target !== matchedItemRef.current && isEventFromCurrentTarget(event)) {
@@ -102,25 +106,13 @@ export const ListboxList = React.forwardRef(function ListboxList(
       if (!isEventFromCurrentTarget(event) || contains(event.currentTarget, event.relatedTarget)) {
         return;
       }
-      store.context.pointerPressed = false;
+      pointerPressed.current = false;
       endSession();
-      store.leaveList(
-        {
-          // Focus left the list itself, which no item took it from.
-          unhighlight: event.target === event.currentTarget,
-          // When the window loses focus, the document keeps its focused element, which gets focus
-          // back with the window, so the tab stop stays where it is.
-          resetTabStop: !contains(
-            event.currentTarget,
-            activeElement(ownerDocument(event.currentTarget)),
-          ),
-        },
-        event.nativeEvent,
-      );
+      navigation.leaveList(event);
     },
     onMouseMove(event) {
       if (
-        !store.state.highlightItemOnHover ||
+        !highlightItemOnHover ||
         disabled ||
         // The list scrolled under a resting pointer, such as during keyboard navigation.
         isStationaryWebKitPointer(event) ||
@@ -128,26 +120,14 @@ export const ListboxList = React.forwardRef(function ListboxList(
       ) {
         return;
       }
-      // The pointer is over content of the list that isn't an item, such as a group label or a
-      // gap between items, so no item is highlighted. An item under the pointer has already
-      // taken the highlight, since its own handler runs first.
-      const highlightedIndex = getHighlightedIndex(store.state);
-      if (
-        highlightedIndex !== null &&
-        !contains(
-          elementsRef.current[highlightedIndex],
-          getTarget(event.nativeEvent) as Element | null,
-        )
-      ) {
-        store.hoverNoItem(event.nativeEvent);
-      }
+      navigation.hoverNoItem(event.nativeEvent);
     },
     onMouseLeave(event) {
-      if (!store.state.highlightItemOnHover || disabled || !isEventFromCurrentTarget(event)) {
+      if (!highlightItemOnHover || disabled || !isEventFromCurrentTarget(event)) {
         return;
       }
       // The highlight follows the pointer, so it doesn't stay behind on the focused item.
-      store.hoverNoItem(event.nativeEvent);
+      navigation.hoverNoItem(event.nativeEvent);
     },
     onClick(event) {
       // A click in the list ends the search, so the next key starts a new one and Space presses
@@ -158,36 +138,27 @@ export const ListboxList = React.forwardRef(function ListboxList(
     },
     onPointerDown(event) {
       if (isEventFromCurrentTarget(event)) {
-        store.context.pointerPressed = true;
+        pointerPressed.current = true;
       }
     },
     onPointerUp(event) {
       if (isEventFromCurrentTarget(event)) {
-        store.context.pointerPressed = false;
+        pointerPressed.current = false;
       }
     },
     onPointerCancel(event) {
       if (isEventFromCurrentTarget(event)) {
-        store.context.pointerPressed = false;
+        pointerPressed.current = false;
       }
     },
   };
-
-  const finishPreventedKeyDown = useStableCallback((event: KeyboardEvent) => {
-    store.context.pointerPressed = false;
-    endSession();
-    if (!KEYS_THAT_KEEP_HOVER.has(event.key)) {
-      store.clearHover(event);
-    }
-  });
-  store.useContextCallback('finishPreventedKeyDown', finishPreventedKeyDown);
 
   function handleKeyDown(event: React.KeyboardEvent) {
     if (disabled || !isEventFromCurrentTarget(event)) {
       return;
     }
 
-    store.context.pointerPressed = false;
+    pointerPressed.current = false;
 
     // A handler passed to an item or the list can call `preventBaseUIHandler()` to use a key
     // for something else. An item's own button does the same for Enter and Space.
@@ -212,44 +183,89 @@ export const ListboxList = React.forwardRef(function ListboxList(
     const command = resolveListKeyCommand(event, {
       orientation,
       rtl: direction === 'rtl',
-      currentIndex: store.state.activeIndex,
-      count: store.getCount(),
+      currentIndex: activeIndex,
+      count: items.size,
       multiple,
       mac: platform.os.mac,
     });
     if (command && !prevented) {
       event.preventDefault();
-      store.runKeyCommand(command, event.nativeEvent);
+      navigation.runKeyCommand(command, event.nativeEvent);
     }
 
+    finishKeyDown(event.nativeEvent);
+  }
+
+  function finishKeyDown(event: KeyboardEvent) {
     // The keyboard takes over from the pointer, so the highlight returns to the focused item
     // until the pointer moves again. A modifier held for a click leaves the highlight under the
     // pointer, and so does Tab, which moves focus out of the list.
     if (!KEYS_THAT_KEEP_HOVER.has(event.key)) {
-      store.clearHover(event.nativeEvent);
+      clearHover(event);
     }
   }
 
-  // Keeps the tab stop on an item that exists. Runs when the selection or the rendered items
-  // change.
-  const value = store.useState('value');
+  // Keep the tab stop on an item that exists when the selection or rendered items change.
+  const itemsDirty = React.useRef(false);
   const requestItemSync = useForcedRerendering();
-  store.useContextCallback('requestItemSync', requestItemSync);
-  const syncActiveItem = useStableCallback(
-    (map?: Map<Element, RenderedItem & { index: number }>) => {
-      store.syncRenderedItems(map);
-    },
-  );
+  const syncItems = useStableCallback((map?: Map<Element, RenderedItem & { index: number }>) => {
+    if (map) {
+      items.replaceAll(map.values());
+    }
+    if (process.env.NODE_ENV !== 'production' && (map || itemsDirty.current)) {
+      items.reportDuplicates();
+    }
+    itemsDirty.current = false;
+    focus.itemsChanged((element) => map?.get(element)?.index);
+  });
   useIsoLayoutEffect(() => {
-    syncActiveItem();
-  }, [value, syncActiveItem]);
+    syncItems();
+  }, [syncItems, value]);
+  useIsoLayoutEffect(() => {
+    if (itemsDirty.current) {
+      syncItems();
+    }
+  });
+  useHighlightChangeNotifier({ items, elementsRef, navigation });
 
-  useIsoLayoutEffect(() => {
-    store.flushItemChanges();
+  const dispatch = useDispatch<ItemAction>((action) => {
+    switch (action.type) {
+      case 'mount':
+        focus.itemMounted(action.element, action.value);
+        break;
+      case 'unmount':
+        focus.itemUnmounting(action.element, action.value);
+        break;
+      case 'metadata':
+        items.set(action.index, action.item);
+        if (action.affectsTabStop && !itemsDirty.current) {
+          itemsDirty.current = true;
+          requestItemSync();
+        }
+        break;
+      case 'preventedKeyDown':
+        pointerPressed.current = false;
+        endSession();
+        finishKeyDown(action.event);
+        break;
+      default:
+        navigation.handleItemAction(action);
+    }
   });
 
+  const itemState = React.useMemo(
+    () => ({
+      activeIndex,
+      highlightedIndex,
+      selectedValues: getSelectedValueSet(value),
+      disabled,
+      multiple,
+    }),
+    [activeIndex, highlightedIndex, value, disabled, multiple],
+  );
+
   const element = useRenderElement('div', componentProps, {
-    ref: [forwardedRef, setListElement],
+    ref: [forwardedRef, listRef],
     state,
     props: [
       defaultProps,
@@ -267,9 +283,13 @@ export const ListboxList = React.forwardRef(function ListboxList(
   });
 
   return (
-    <CompositeList elementsRef={elementsRef} onMapChange={syncActiveItem}>
-      {element}
-    </CompositeList>
+    <ItemDispatchContext.Provider value={dispatch}>
+      <ItemStateContext.Provider value={itemState}>
+        <CompositeList elementsRef={elementsRef} onMapChange={syncItems}>
+          {element}
+        </CompositeList>
+      </ItemStateContext.Provider>
+    </ItemDispatchContext.Provider>
   );
 });
 

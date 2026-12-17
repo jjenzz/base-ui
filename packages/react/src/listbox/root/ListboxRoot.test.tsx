@@ -4,7 +4,7 @@ import { ListboxPreview as Listbox } from '@base-ui/react/listbox';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { act, fireEvent, flushMicrotasks, screen } from '@mui/internal-test-utils';
 import { createRenderer, isJSDOM, resetBrowserPointer } from '#test-utils';
-import { ListboxStore } from '../store';
+import { RenderedItems } from '../utils/renderedItems';
 import type { BaseUIEvent } from '../../internals/types';
 
 // The shortcuts differ on macOS, which `ListboxItem.mac.test.tsx` covers.
@@ -78,7 +78,7 @@ describe('<Listbox.Root />', () => {
     const { setProps, user } = await render(<App disabled={false} label="fruit" />);
     const [first, second, last] = screen.getAllByRole('option');
     expect(first.tabIndex).toBe(0);
-    const getTabStop = vi.spyOn(ListboxStore.prototype, 'getTabStopIndex');
+    const getTabStop = vi.spyOn(RenderedItems.prototype, 'getTabStopIndex');
     await setProps({ disabled: true });
     expect(last.tabIndex).toBe(0);
     expect(getTabStop).toHaveBeenCalledTimes(1);
