@@ -3,16 +3,18 @@ import * as React from 'react';
 import { useRefWithInit } from '@base-ui/utils/useRefWithInit';
 import { useControlled } from '@base-ui/utils/useControlled';
 import { EMPTY_ARRAY } from '@base-ui/utils/empty';
+import { useDispatch } from '../../internals/context';
+import { createGenericEventDetails } from '../../internals/createBaseUIEventDetails';
 import type {
   BaseUIChangeEventDetails,
   BaseUIHighlightEventDetails,
 } from '../../internals/createBaseUIEventDetails';
 import type { REASONS } from '../../internals/reasons';
 import { useBaseUiId } from '../../internals/useBaseUiId';
-import { ListboxRootContext } from './ListboxRootContext';
-import { ListboxStore } from '../store';
+import { getHighlightReason } from '../../utils/getHighlightReason';
+import { ListboxRootContext, ListboxRootDispatchContext } from './ListboxRootContext';
+import type { RootAction } from './ListboxRootContext';
 import { getSelectedValueSet } from '../utils/listSelection';
-import { useHighlightChangeNotifier } from '../utils/useHighlightChangeNotifier';
 
 /**
  * Groups all parts of the listbox.
@@ -36,7 +38,8 @@ export function ListboxRoot<Value, Multiple extends boolean | 'opt-in' | undefin
   } = props;
 
   const generatedId = useBaseUiId();
-
+  const [labelId, setLabelId] = React.useState<string>();
+  const listRef = React.useRef<HTMLDivElement>(null);
   const multiple = multipleProp !== false;
 
   // The value of an empty selection. An uncontrolled listbox keeps the one it started with as its
@@ -44,7 +47,7 @@ export function ListboxRoot<Value, Multiple extends boolean | 'opt-in' | undefin
   const initialEmptyValue = useRefWithInit(() => (multiple ? EMPTY_ARRAY : null)).current;
 
   // `value` keeps the public shape: a single value, or an array when `multiple` is set.
-  const [value, setValueUnwrapped] = useControlled<any>({
+  const [value, setValue] = useControlled<any>({
     controlled: valueProp,
     default: defaultValue ?? initialEmptyValue,
     name: 'Listbox',
@@ -58,9 +61,9 @@ export function ListboxRoot<Value, Multiple extends boolean | 'opt-in' | undefin
     setPreviousMultiple(multiple);
     if (valueProp === undefined) {
       if (multiple) {
-        setValueUnwrapped(value == null ? EMPTY_ARRAY : [value]);
+        setValue(value == null ? EMPTY_ARRAY : [value]);
       } else if (Array.isArray(value)) {
-        setValueUnwrapped(() => value[0] ?? null);
+        setValue(() => value[0] ?? null);
       }
     }
   }
@@ -75,47 +78,67 @@ export function ListboxRoot<Value, Multiple extends boolean | 'opt-in' | undefin
     return [value];
   }, [value, multiple]);
 
-  const rootState = {
-    id: generatedId,
-    multiple: multipleProp,
-    value: selectedValues,
-    orientation,
-    disabled,
-    highlightItemOnHover,
-  };
-
-  const store = useRefWithInit(() => new ListboxStore(rootState)).current;
-
-  // Parts report the next selection as an array; convert it to the public shape.
-  store.useContextCallback(
-    'setValue',
-    (nextSelectedValues: any[], eventDetails: ListboxRoot.ChangeEventDetails) => {
-      // Nothing changes when the selection is the same, such as when the focused item is
-      // disabled or every item is already selected.
-      if (isSameSelection(nextSelectedValues, store.state.value)) {
-        return;
-      }
-
-      const nextValue = multiple ? nextSelectedValues : (nextSelectedValues[0] ?? null);
-      onValueChange?.(nextValue, eventDetails);
-
-      if (eventDetails.isCanceled) {
-        return;
-      }
-
-      // A function can itself be an item value.
-      setValueUnwrapped(() => nextValue);
-    },
+  const state = React.useMemo(
+    () => ({
+      id: generatedId,
+      labelId,
+      listRef,
+      multiple: multipleProp,
+      disabled,
+      orientation,
+      highlightItemOnHover,
+      value: selectedValues,
+    }),
+    [
+      generatedId,
+      labelId,
+      multipleProp,
+      disabled,
+      orientation,
+      highlightItemOnHover,
+      selectedValues,
+    ],
   );
 
-  store.useSyncedValues(rootState);
+  const dispatch = useDispatch<RootAction>((action) => {
+    switch (action.type) {
+      case 'label':
+        setLabelId(action.id);
+        break;
+      case 'select': {
+        const { values, details } = action;
+        if (isSameSelection(values, selectedValues)) {
+          break;
+        }
 
-  useHighlightChangeNotifier<ListboxItemValue<Value, Multiple>>({
-    store,
-    onItemHighlighted,
+        const nextValue = multiple ? values : (values[0] ?? null);
+        onValueChange?.(nextValue, details);
+
+        if (!details.isCanceled) {
+          // A function can itself be an item value.
+          setValue(() => nextValue);
+        }
+        break;
+      }
+      case 'highlight': {
+        const { event, index } = action;
+        onItemHighlighted?.(
+          action.value,
+          createGenericEventDetails(getHighlightReason(event), event, {
+            index,
+          }) as ListboxRoot.HighlightEventDetails,
+        );
+        break;
+      }
+      default:
+    }
   });
 
-  return <ListboxRootContext.Provider value={store}>{children}</ListboxRootContext.Provider>;
+  return (
+    <ListboxRootDispatchContext.Provider value={dispatch}>
+      <ListboxRootContext.Provider value={state}>{children}</ListboxRootContext.Provider>
+    </ListboxRootDispatchContext.Provider>
+  );
 }
 
 type ListboxInputValue<Value, Multiple extends boolean | 'opt-in' | undefined> = Multiple extends

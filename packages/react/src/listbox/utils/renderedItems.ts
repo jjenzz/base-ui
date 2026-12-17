@@ -37,8 +37,28 @@ export class RenderedItems {
     return this.items.findIndex((item, index) => item !== undefined && test(item.value, index));
   }
 
-  getLabel(index: number) {
-    return this.items[index]?.label;
+  /** Enter the list at the first selected item, or the first enabled item if none is selected. */
+  getTabStopIndex(selected: Set<any>) {
+    const index = selected.size ? this.findIndex((value) => selected.has(value)) : -1;
+    if (index !== -1) {
+      return index;
+    }
+    return Math.max(
+      0,
+      this.findIndex((_, i) => !this.isDisabled(i)),
+    );
+  }
+
+  /** Without an explicit label, typeahead matches the item's current text, ignoring indicators. */
+  getLabel(index: number, element: HTMLElement | null | undefined) {
+    const label = this.items[index]?.label;
+    if (label !== undefined || !element) {
+      return label ?? null;
+    }
+    const text = element.querySelector('[aria-hidden="true"]')
+      ? collectVisibleText(element)
+      : element.textContent;
+    return text.trim();
   }
 
   isDisabled(index: number) {
@@ -74,6 +94,18 @@ export class RenderedItems {
       }
     }
   }
+}
+
+function collectVisibleText(node: Node): string {
+  let text = '';
+  node.childNodes.forEach((child) => {
+    if (child.nodeType === 3) {
+      text += child.nodeValue;
+    } else if (child.nodeType === 1 && (child as Element).getAttribute('aria-hidden') !== 'true') {
+      text += collectVisibleText(child);
+    }
+  });
+  return text;
 }
 
 function reportDuplicateValue(value: unknown) {

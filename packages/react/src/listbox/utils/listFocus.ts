@@ -4,8 +4,8 @@ import { activeElement } from '@base-ui/utils/shadowDom';
 import { resolveItemReference } from './itemReference';
 import type { ItemReference, ItemReferenceSource } from './itemReference';
 
-/** The list that `ListFocus` moves focus in. `ListboxStore` is one. */
-export interface ListFocusStore<E> extends ItemReferenceSource {
+/** The list that `ListFocus` moves focus in. */
+interface ListFocusStore extends ItemReferenceSource {
   readonly state: Readonly<{
     activeIndex: number | null;
     itemFocused: boolean;
@@ -16,7 +16,7 @@ export interface ListFocusStore<E> extends ItemReferenceSource {
     readonly elementsRef: React.RefObject<Array<HTMLElement | null>>;
   };
   /** Highlights the item that is about to receive focus. */
-  highlightItem: (index: number, event: E | undefined) => void;
+  highlightItem: (index: number, event: Event | undefined) => void;
   setActiveIndex: (index: number) => void;
   /** The item that receives focus when the list does. */
   getTabStopIndex: () => number;
@@ -37,8 +37,8 @@ interface PendingFocus {
  * have registered again: the item takes it back when it rendered again, and otherwise focus
  * stays at its position, and the tab stop falls back to the item that receives focus by default.
  */
-export class ListFocus<E = Event> {
-  declare private readonly store: ListFocusStore<E>;
+export class ListFocus {
+  declare private readonly store: ListFocusStore;
 
   private pending: PendingFocus | null = null;
 
@@ -48,12 +48,12 @@ export class ListFocus<E = Event> {
   /** The position of the item that focus is being moved to, while its element takes focus. */
   private focusingIndex: number | null = null;
 
-  constructor(store: ListFocusStore<E>) {
+  constructor(store: ListFocusStore) {
     this.store = store;
   }
 
   /** Moves focus to the item if it exists. */
-  moveTo(index: number, event: E | undefined) {
+  moveTo(index: number, event: Event | undefined) {
     const element = this.getElement(index);
     if (!element) {
       return false;
